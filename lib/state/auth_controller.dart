@@ -1,0 +1,108 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../api/api_client.dart';
+import '../api/models.dart';
+import '../api/televoris_api.dart';
+
+enum AuthStatus { loading, signedOut, signedIn }
+
+/// Holds the signed-in user and keeps the token in the device's secure storage.
+class AuthController extends ChangeNotifier {
+  AuthController(this.api, {FlutterSecureStorage? storage}) : _storage = storage ?? const FlutterSecureStorage() {
+    api.client.onUnauthorized = _expire;
+  }
+
+  final TelevorisApi api;
+  final FlutterSecureStorage _storage;
+
+  static const _tokenKey = 'televoris.token';
+  static const _userKey = 'televoris.user';
+
+  AuthStatus status = AuthStatus.loading;
+  User? user;
+
+  /// Shown once on the sign-in screen after the session ends on its own.
+  String? notice;
+
+  Future<void> restore() async {
+    try {
+      final token = await _storage.read(key: _tokenKey);
+      final cached = await _storage.read(key: _userKey);
+      if (token == null || _expired(token)) {
+        await _clear();
+        return;
+      }
+      api.client.token = token;
+      if (cached != null) user = User.fromJson(jsonDecode(cached));
+      status = AuthStatus.signedIn;
+      notifyListeners();
+      await refreshUser();
+    } on ApiException catch (e) {
+      // Offline: keep the cached user. Unauthorized is handled by _expire.
+      if (!e.isNetwork && !e.isUnauthorized) rethrow;
+    } catch (_) {
+      await _clear();
+    }
+  }
+
+  Future<void> refreshUser() async {
+    final fresh = await api.me();
+    user = fresh;
+    await _storage.write(key: _userKey, value: jsonEncode(fresh.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> login(String email, String password) => _signIn(api.login(email.trim(), password));
+
+  Future<void> register(String name, String email, String password) =>
+      _signIn(api.register(name.trim(), email.trim(), password));
+
+  Future<void> _signIn(Future<AuthResult> call) async {
+    final res = await call;
+    api.client.token = res.token;
+    user = res.user;
+    notice = null;
+    status = AuthStatus.signedIn;
+    await _storage.write(key: _tokenKey, value: res.token);
+    await _storage.write(key: _userKey, value: jsonEncode(res.user.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> logout() => _clear();
+
+  void _expire() {
+    if (status != AuthStatus.signedIn) return;
+    notice = 'Your session has ended. Please log in again.';
+    _clear();
+  }
+
+  Future<void> _clear() async {
+    api.client.token = null;
+    user = null;
+    status = AuthStatus.signedOut;
+    notifyListeners();
+    try {
+      await _storage.delete(key: _tokenKey);
+      await _storage.delete(key: _userKey);
+    } catch (_) {
+      // Nothing to clean up.
+    }
+  }
+
+  /// True when the JWT's own expiry has passed.
+  static bool _expired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = payload['exp'];
+      if (exp is! num) return false;
+      return DateTime.now().millisecondsSinceEpoch ~/ 1000 >= exp;
+    } catch (_) {
+      return false;
+    }
+  }
+}
