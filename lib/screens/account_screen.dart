@@ -10,6 +10,7 @@ import '../config.dart';
 import '../state/auth_controller.dart';
 import '../widgets/common.dart';
 import '../state/theme_controller.dart';
+import 'onboarding_screen.dart';
 import 'payments_screen.dart';
 import 'preferences_screen.dart';
 
@@ -293,6 +294,19 @@ class AccountScreenState extends State<AccountScreen> {
                   ),
                   const Divider(indent: 56),
                   const _ThemeTile(),
+                  const Divider(indent: 56),
+                  ListTile(
+                    leading: const Icon(Icons.tour_outlined),
+                    title: const Text('App walkthrough'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => OnboardingScreen(
+                          onDone: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                    ),
+                  ),
                   const Divider(indent: 56),
                   ListTile(
                     leading: const Icon(Icons.language),

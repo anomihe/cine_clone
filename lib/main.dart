@@ -5,7 +5,9 @@ import 'api/api_client.dart';
 import 'api/televoris_api.dart';
 import 'screens/auth/auth_screens.dart';
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/auth_controller.dart';
+import 'state/onboarding_controller.dart';
 import 'state/theme_controller.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
@@ -15,7 +17,10 @@ void main() {
   final api = TelevorisApi(ApiClient());
   final auth = AuthController(api)..restore();
   final theme = ThemeController()..load();
-  runApp(TelevorisApp(api: api, auth: auth, theme: theme));
+  final onboarding = OnboardingController()..load();
+  runApp(
+    TelevorisApp(api: api, auth: auth, theme: theme, onboarding: onboarding),
+  );
 }
 
 class TelevorisApp extends StatelessWidget {
@@ -24,11 +29,13 @@ class TelevorisApp extends StatelessWidget {
     required this.api,
     required this.auth,
     required this.theme,
+    required this.onboarding,
   });
 
   final TelevorisApi api;
   final AuthController auth;
   final ThemeController theme;
+  final OnboardingController onboarding;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +44,7 @@ class TelevorisApp extends StatelessWidget {
         Provider.value(value: api),
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: theme),
+        ChangeNotifierProvider.value(value: onboarding),
       ],
       child: Consumer<ThemeController>(
         builder: (context, theme, _) => MaterialApp(
@@ -71,6 +79,7 @@ class _AuthGateState extends State<_AuthGate> {
   @override
   Widget build(BuildContext context) {
     final status = context.select<AuthController, AuthStatus>((a) => a.status);
+    final onboarding = context.watch<OnboardingController>();
     if (_last != null && _last != status) {
       // Signing in or out: close any screens opened on top (sign-up, settings…).
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,6 +91,11 @@ class _AuthGateState extends State<_AuthGate> {
       duration: const Duration(milliseconds: 250),
       child: switch (status) {
         AuthStatus.loading => const _Splash(),
+        AuthStatus.signedOut when !onboarding.loaded => const _Splash(),
+        AuthStatus.signedOut when !onboarding.seen => OnboardingScreen(
+          key: const ValueKey('onboarding'),
+          onDone: onboarding.finish,
+        ),
         AuthStatus.signedOut => const LoginScreen(key: ValueKey('login')),
         AuthStatus.signedIn => const HomeShell(key: ValueKey('home')),
       },
