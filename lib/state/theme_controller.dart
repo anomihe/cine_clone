@@ -10,7 +10,10 @@ class ThemeController extends ChangeNotifier {
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      mode = ThemeMode.values.firstWhere((m) => m.name == prefs.getString(_key), orElse: () => ThemeMode.system);
+      mode = ThemeMode.values.firstWhere(
+        (m) => m.name == prefs.getString(_key),
+        orElse: () => ThemeMode.system,
+      );
       notifyListeners();
     } catch (_) {
       // Keep following the phone.

@@ -17,7 +17,8 @@ class PastChatsScreen extends StatefulWidget {
 class _PastChatsScreenState extends State<PastChatsScreen> {
   late Future<List<ChatSession>> _future = _load();
 
-  Future<List<ChatSession>> _load() => context.read<TelevorisApi>().chatSessions();
+  Future<List<ChatSession>> _load() =>
+      context.read<TelevorisApi>().chatSessions();
 
   Future<void> _refresh() async {
     final f = _load();
@@ -40,7 +41,10 @@ class _PastChatsScreenState extends State<PastChatsScreen> {
               icon: Icons.wifi_off,
               title: 'Could not load chats',
               message: errorMessage(snap.error!),
-              action: FilledButton(onPressed: _refresh, child: const Text('Try again')),
+              action: FilledButton(
+                onPressed: _refresh,
+                child: const Text('Try again'),
+              ),
             );
           }
           final sessions = snap.data!;
@@ -61,11 +65,19 @@ class _PastChatsScreenState extends State<PastChatsScreen> {
                 final s = sessions[i];
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                    foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .onPrimaryContainer,
                     child: const Icon(Icons.chat_bubble_outline, size: 20),
                   ),
-                  title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text(relativeTime(s.updatedAt)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).pop(s),

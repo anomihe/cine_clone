@@ -57,7 +57,10 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
       await controller.setLooping(true);
       if (mounted) setState(() {});
     } catch (_) {
-      if (mounted) setState(() => _error = 'The video could not be loaded. Check your connection and try again.');
+      if (mounted)
+        setState(
+          () => _error = 'The video could not be loaded. Check your connection and try again.',
+        );
     }
   }
 
@@ -85,53 +88,71 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
-                        TextButton(onPressed: _init, child: const Text('Try again')),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        TextButton(
+                          onPressed: _init,
+                          child: const Text('Try again'),
+                        ),
                       ],
                     ),
                   ),
                 )
               : !ready
-                  ? const Center(child: CircularProgressIndicator())
-                  : Stack(
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        GestureDetector(
-                          onTap: () => setState(() => c.value.isPlaying ? c.pause() : c.play()),
-                          child: VideoPlayer(c),
-                        ),
-                        ValueListenableBuilder(
-                          valueListenable: c,
-                          builder: (context, value, _) => Stack(
-                            alignment: Alignment.bottomCenter,
-                            children: [
-                              if (!value.isPlaying)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: Center(
-                                      child: Container(
-                                        padding: const EdgeInsets.all(14),
-                                        decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
-                                      ),
+              ? const Center(child: CircularProgressIndicator())
+              : Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(
+                        () => c.value.isPlaying ? c.pause() : c.play(),
+                      ),
+                      child: VideoPlayer(c),
+                    ),
+                    ValueListenableBuilder(
+                      valueListenable: c,
+                      builder: (context, value, _) => Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          if (!value.isPlaying)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: Colors.white,
+                                      size: 40,
                                     ),
                                   ),
                                 ),
-                              VideoProgressIndicator(
-                                c,
-                                allowScrubbing: true,
-                                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                                colors: VideoProgressColors(
-                                  playedColor: Theme.of(context).colorScheme.primary,
-                                  bufferedColor: Colors.white30,
-                                  backgroundColor: Colors.white12,
-                                ),
                               ),
-                            ],
+                            ),
+                          VideoProgressIndicator(
+                            c,
+                            allowScrubbing: true,
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                            colors: VideoProgressColors(
+                              playedColor: Theme.of(context)
+                                  .colorScheme
+                                  .primary,
+                              bufferedColor: Colors.white30,
+                              backgroundColor: Colors.white12,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                  ],
+                ),
         ),
       ),
     );
@@ -142,19 +163,34 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
 Future<void> shareVideo(BuildContext context, VideoJob job) async {
   final api = context.read<TelevorisApi>();
   final messenger = ScaffoldMessenger.of(context);
-  messenger.showSnackBar(const SnackBar(content: Text('Preparing your video…'), duration: Duration(seconds: 30)));
+  messenger.showSnackBar(
+    const SnackBar(
+      content: Text('Preparing your video…'),
+      duration: Duration(seconds: 30),
+    ),
+  );
   try {
     final bytes = await api.videoFile(job.id);
-    final name = '${_slug(job.scriptTitle)}-${job.id.substring(0, job.id.length.clamp(0, 8))}.mp4';
+    final name =
+        '${_slug(job.scriptTitle)}-${job.id.substring(0, job.id.length.clamp(0, 8))}.mp4';
     messenger.hideCurrentSnackBar();
     if (kIsWeb) {
-      await SharePlus.instance.share(ShareParams(files: [XFile.fromData(bytes, mimeType: 'video/mp4', name: name)]));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'video/mp4', name: name)],
+        ),
+      );
       return;
     }
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$name');
     await file.writeAsBytes(bytes, flush: true);
-    await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'video/mp4')], subject: job.scriptTitle));
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'video/mp4')],
+        subject: job.scriptTitle,
+      ),
+    );
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
@@ -163,7 +199,10 @@ Future<void> shareVideo(BuildContext context, VideoJob job) async {
 }
 
 String _slug(String s) {
-  final slug = s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  final slug = s
+      .toLowerCase()
+      .replaceAll(RegExp('[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
   return slug.isEmpty ? 'televoris-video' : slug;
 }
 

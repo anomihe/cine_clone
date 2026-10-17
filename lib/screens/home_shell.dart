@@ -20,7 +20,9 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   final _history = GlobalKey<HistoryScreenState>();
   final _account = GlobalKey<AccountScreenState>();
-  late final WorkspaceController _workspace = WorkspaceController(context.read<TelevorisApi>());
+  late final WorkspaceController _workspace = WorkspaceController(
+    context.read<TelevorisApi>(),
+  );
 
   @override
   void dispose() {
@@ -45,23 +47,52 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: _workspace,
-      child: Scaffold(
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            const WorkspaceScreen(),
-            HistoryScreen(key: _history, onOpenScript: _openFromHistory),
-            AccountScreen(key: _account),
-          ],
+      child: ListenableBuilder(
+        listenable: _workspace,
+        builder: (context, child) => PopScope(
+          // Back goes to the Create tab, then back through Video → Script → Idea, and only
+          // then leaves the app.
+          canPop: _tab == 0 && _workspace.step == WorkspaceStep.idea,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (_tab != 0) {
+              setState(() => _tab = 0);
+            } else {
+              _workspace.goTo(WorkspaceStep.values[_workspace.step.index - 1]);
+            }
+          },
+          child: child!,
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: _select,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Create'),
-            NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
-          ],
+        child: Scaffold(
+          body: IndexedStack(
+            index: _tab,
+            children: [
+              const WorkspaceScreen(),
+              HistoryScreen(key: _history, onOpenScript: _openFromHistory),
+              AccountScreen(key: _account),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: _select,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.auto_awesome_outlined),
+                selectedIcon: Icon(Icons.auto_awesome),
+                label: 'Create',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.video_library_outlined),
+                selectedIcon: Icon(Icons.video_library),
+                label: 'History',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Account',
+              ),
+            ],
+          ),
         ),
       ),
     );

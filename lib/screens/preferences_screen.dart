@@ -15,9 +15,41 @@ class PreferencesScreen extends StatefulWidget {
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  static const _genres = ['Drama', 'Comedy', 'Documentary', 'Sci-fi', 'Fantasy', 'Thriller', 'Horror', 'Romance', 'Action', 'Animation', 'Commercial', 'Music video'];
-  static const _styles = ['Cinematic', 'Realistic', 'Anime', 'Noir', 'Vintage film', 'Minimalist', 'Vibrant', 'Dreamy', '3D render', 'Handheld'];
-  static const _tones = ['Inspirational', 'Dramatic', 'Playful', 'Dark', 'Calm', 'Suspenseful', 'Informative'];
+  static const _genres = [
+    'Drama',
+    'Comedy',
+    'Documentary',
+    'Sci-fi',
+    'Fantasy',
+    'Thriller',
+    'Horror',
+    'Romance',
+    'Action',
+    'Animation',
+    'Commercial',
+    'Music video',
+  ];
+  static const _styles = [
+    'Cinematic',
+    'Realistic',
+    'Anime',
+    'Noir',
+    'Vintage film',
+    'Minimalist',
+    'Vibrant',
+    'Dreamy',
+    '3D render',
+    'Handheld',
+  ];
+  static const _tones = [
+    'Inspirational',
+    'Dramatic',
+    'Playful',
+    'Dark',
+    'Calm',
+    'Suspenseful',
+    'Informative',
+  ];
   static const _pacings = ['Slow', 'Moderate', 'Fast'];
 
   Preferences? _prefs;
@@ -67,8 +99,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   }
 
   /// Options plus anything already saved that is not in the preset list.
-  List<String> _withSaved(List<String> options, Iterable<String> saved) =>
-      [...options, ...saved.where((s) => !options.any((o) => o.toLowerCase() == s.toLowerCase()))];
+  List<String> _withSaved(List<String> options, Iterable<String> saved) => [
+    ...options,
+    ...saved.where(
+      (s) => !options.any((o) => o.toLowerCase() == s.toLowerCase()),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -78,13 +114,16 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       appBar: AppBar(title: const Text('Creative preferences')),
       body: p == null
           ? (_error != null
-              ? EmptyState(
-                  icon: Icons.wifi_off,
-                  title: 'Could not load preferences',
-                  message: _error!,
-                  action: FilledButton(onPressed: _load, child: const Text('Try again')),
-                )
-              : const Center(child: CircularProgressIndicator()))
+                ? EmptyState(
+                    icon: Icons.wifi_off,
+                    title: 'Could not load preferences',
+                    message: _error!,
+                    action: FilledButton(
+                      onPressed: _load,
+                      child: const Text('Try again'),
+                    ),
+                  )
+                : const Center(child: CircularProgressIndicator()))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -93,13 +132,29 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
                 _section('Favourite genres'),
-                _multi(_withSaved(_genres, p.favoriteGenres), p.favoriteGenres, (v) => setState(() => p.favoriteGenres = v)),
+                _multi(
+                  _withSaved(_genres, p.favoriteGenres),
+                  p.favoriteGenres,
+                  (v) => setState(() => p.favoriteGenres = v),
+                ),
                 _section('Visual styles'),
-                _multi(_withSaved(_styles, p.visualStyles), p.visualStyles, (v) => setState(() => p.visualStyles = v)),
+                _multi(
+                  _withSaved(_styles, p.visualStyles),
+                  p.visualStyles,
+                  (v) => setState(() => p.visualStyles = v),
+                ),
                 _section('Narrative tone'),
-                _single(_withSaved(_tones, [if (p.tone != null) p.tone!]), p.tone, (v) => setState(() => p.tone = v)),
+                _single(
+                  _withSaved(_tones, [if (p.tone != null) p.tone!]),
+                  p.tone,
+                  (v) => setState(() => p.tone = v),
+                ),
                 _section('Pacing'),
-                _single(_withSaved(_pacings, [if (p.pacing != null) p.pacing!]), p.pacing, (v) => setState(() => p.pacing = v)),
+                _single(
+                  _withSaved(_pacings, [if (p.pacing != null) p.pacing!]),
+                  p.pacing,
+                  (v) => setState(() => p.pacing = v),
+                ),
                 _section('Typical scene length'),
                 Row(
                   children: [
@@ -110,10 +165,17 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                         max: 15,
                         divisions: 13,
                         label: '${p.sceneDurationSec}s',
-                        onChanged: (v) => setState(() => p.sceneDurationSec = v.round()),
+                        onChanged: (v) =>
+                            setState(() => p.sceneDurationSec = v.round()),
                       ),
                     ),
-                    SizedBox(width: 40, child: Text('${p.sceneDurationSec}s', textAlign: TextAlign.end)),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '${p.sceneDurationSec}s',
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 ),
                 _section('Anything else'),
@@ -122,16 +184,25 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   minLines: 3,
                   maxLines: 6,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'For example: always end with a hopeful shot, avoid voice-over'),
+                  decoration: const InputDecoration(
+                    hintText: 'For example: always end with a hopeful shot, avoid voice-over',
+                  ),
                 ),
                 const SizedBox(height: 24),
-                LoadingButton(label: 'Save preferences', loading: _saving, onPressed: _save),
+                LoadingButton(
+                  label: 'Save preferences',
+                  loading: _saving,
+                  onPressed: _save,
+                ),
                 if (p.scriptsGenerated > 0) ...[
                   const SizedBox(height: 12),
                   Text(
                     'Learned from ${p.scriptsGenerated} scripts so far.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ],
@@ -140,12 +211,21 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   }
 
   Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(top: 22, bottom: 10),
-        child: Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.only(top: 22, bottom: 10),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
+  );
 
-  Widget _multi(List<String> options, List<String> selected, ValueChanged<List<String>> onChanged) {
-    bool isOn(String o) => selected.any((s) => s.toLowerCase() == o.toLowerCase());
+  Widget _multi(
+    List<String> options,
+    List<String> selected,
+    ValueChanged<List<String>> onChanged,
+  ) {
+    bool isOn(String o) =>
+        selected.any((s) => s.toLowerCase() == o.toLowerCase());
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -155,14 +235,22 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             label: Text(o),
             selected: isOn(o),
             onSelected: (on) => onChanged(
-              on ? [...selected, o] : selected.where((s) => s.toLowerCase() != o.toLowerCase()).toList(),
+              on
+                  ? [...selected, o]
+                  : selected
+                        .where((s) => s.toLowerCase() != o.toLowerCase())
+                        .toList(),
             ),
           ),
       ],
     );
   }
 
-  Widget _single(List<String> options, String? selected, ValueChanged<String?> onChanged) {
+  Widget _single(
+    List<String> options,
+    String? selected,
+    ValueChanged<String?> onChanged,
+  ) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,

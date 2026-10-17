@@ -43,7 +43,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
   Future<void> _verify() async {
     final hash = _hash.text.trim();
     if (hash.length < 20) {
-      setState(() => _error = 'Paste the full transaction hash from your wallet.');
+      setState(
+        () => _error = 'Paste the full transaction hash from your wallet.',
+      );
       return;
     }
     setState(() {
@@ -51,13 +53,18 @@ class _PaymentSheetState extends State<PaymentSheet> {
       _error = null;
     });
     try {
-      final res = await context.read<TelevorisApi>().verifyPayment(widget.plan.id, hash);
+      final res = await context.read<TelevorisApi>().verifyPayment(
+        widget.plan.id,
+        hash,
+      );
       if (mounted) Navigator.of(context).pop(res);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e is ApiException && e.status == 409
-          ? 'This transaction has already been used for a payment.'
-          : errorMessage(e));
+      setState(
+        () => _error = e is ApiException && e.status == 409
+            ? 'This transaction has already been used for a payment.'
+            : errorMessage(e),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -69,7 +76,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
     final plan = widget.plan;
     final address = widget.catalog.destinationAddress;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: SafeArea(
@@ -77,7 +86,11 @@ class _PaymentSheetState extends State<PaymentSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Buy ${plan.name}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                'Buy ${plan.name}',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 4),
               Text(
                 '${plan.videoQuota} videos · ${plan.price} SOL ${plan.intervalLabel}',
@@ -87,7 +100,10 @@ class _PaymentSheetState extends State<PaymentSheet> {
               _Step(
                 number: 1,
                 title: 'Send exactly ${plan.price} SOL to this address',
-                child: _CopyBox(value: address, onCopy: () => _copy('Address', address)),
+                child: _CopyBox(
+                  value: address,
+                  onCopy: () => _copy('Address', address),
+                ),
               ),
               _Step(
                 number: 2,
@@ -98,12 +114,24 @@ class _PaymentSheetState extends State<PaymentSheet> {
                   enableSuggestions: false,
                   decoration: InputDecoration(
                     hintText: 'Transaction hash',
-                    suffixIcon: IconButton(tooltip: 'Paste', icon: const Icon(Icons.content_paste), onPressed: _paste),
+                    suffixIcon: IconButton(
+                      tooltip: 'Paste',
+                      icon: const Icon(Icons.content_paste),
+                      onPressed: _paste,
+                    ),
                   ),
                 ),
               ),
-              if (_error != null) ...[Notice(message: _error!), const SizedBox(height: 14)],
-              LoadingButton(label: 'Confirm payment', icon: Icons.verified_outlined, loading: _busy, onPressed: _verify),
+              if (_error != null) ...[
+                Notice(message: _error!),
+                const SizedBox(height: 14),
+              ],
+              LoadingButton(
+                label: 'Confirm payment',
+                icon: Icons.verified_outlined,
+                loading: _busy,
+                onPressed: _verify,
+              ),
               const SizedBox(height: 10),
               Text(
                 'Send from a wallet you control. Payments are checked on-chain and cannot be refunded from the app.',
@@ -138,10 +166,21 @@ class _Step extends StatelessWidget {
                 radius: 12,
                 backgroundColor: scheme.primary,
                 foregroundColor: scheme.onPrimary,
-                child: Text('$number', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                child: Text(
+                  '$number',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -170,9 +209,16 @@ class _CopyBox extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: SelectableText(value, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+            child: SelectableText(
+              value,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            ),
           ),
-          IconButton(tooltip: 'Copy address', icon: const Icon(Icons.copy_rounded), onPressed: onCopy),
+          IconButton(
+            tooltip: 'Copy address',
+            icon: const Icon(Icons.copy_rounded),
+            onPressed: onCopy,
+          ),
         ],
       ),
     );
@@ -189,7 +235,9 @@ class PaymentHistoryScreen extends StatefulWidget {
 }
 
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
-  late Future<List<Payment>> _future = context.read<TelevorisApi>().paymentHistory();
+  late Future<List<Payment>> _future = context
+      .read<TelevorisApi>()
+      .paymentHistory();
 
   Future<void> _refresh() async {
     final f = context.read<TelevorisApi>().paymentHistory();
@@ -205,13 +253,17 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       body: FutureBuilder<List<Payment>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (snap.connectionState != ConnectionState.done)
+            return const Center(child: CircularProgressIndicator());
           if (snap.hasError) {
             return EmptyState(
               icon: Icons.wifi_off,
               title: 'Could not load payments',
               message: errorMessage(snap.error!),
-              action: FilledButton(onPressed: _refresh, child: const Text('Try again')),
+              action: FilledButton(
+                onPressed: _refresh,
+                child: const Text('Try again'),
+              ),
             );
           }
           final items = snap.data!;
@@ -227,20 +279,29 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
+              separatorBuilder: (_, _) =>
+                  const Divider(indent: 16, endIndent: 16),
               itemBuilder: (context, i) {
                 final p = items[i];
                 final short = p.txHash.length > 16
                     ? '${p.txHash.substring(0, 8)}…${p.txHash.substring(p.txHash.length - 6)}'
                     : p.txHash;
                 return ListTile(
-                  title: Text(p.planName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('${formatDate(p.createdAt, time: true)} · $short'),
+                  title: Text(
+                    p.planName,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${formatDate(p.createdAt, time: true)} · $short',
+                  ),
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('${p.amount} SOL', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                        '${p.amount} SOL',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 4),
                       StatusPill(
                         label: p.confirmed ? 'Confirmed' : 'Failed',

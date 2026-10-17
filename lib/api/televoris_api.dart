@@ -13,37 +13,55 @@ class TelevorisApi {
 
   /* ---------------- Auth ---------------- */
 
-  Future<AuthResult> login(String email, String password) async => AuthResult.fromJson(
-        await client.post('/auth/login', body: {'email': email, 'password': password}, anonymous: true),
-      );
-
-  Future<AuthResult> register(String name, String email, String password) async => AuthResult.fromJson(
+  Future<AuthResult> login(String email, String password) async =>
+      AuthResult.fromJson(
         await client.post(
-          '/auth/register',
-          body: {'name': name, 'email': email, 'password': password},
+          '/auth/login',
+          body: {'email': email, 'password': password},
           anonymous: true,
         ),
       );
 
-  Future<void> forgotPassword(String email) =>
-      client.post('/auth/forgot-password', body: {'email': email}, anonymous: true);
+  Future<AuthResult> register(
+    String name,
+    String email,
+    String password,
+  ) async => AuthResult.fromJson(
+    await client.post(
+      '/auth/register',
+      body: {'name': name, 'email': email, 'password': password},
+      anonymous: true,
+    ),
+  );
+
+  Future<void> forgotPassword(String email) => client.post(
+    '/auth/forgot-password',
+    body: {'email': email},
+    anonymous: true,
+  );
 
   Future<void> resetPassword(String token, String newPassword) => client.post(
-        '/auth/reset-password',
-        body: {'token': token, 'newPassword': newPassword},
-        anonymous: true,
-      );
+    '/auth/reset-password',
+    body: {'token': token, 'newPassword': newPassword},
+    anonymous: true,
+  );
 
   Future<User> me() async => User.fromJson(await client.get('/auth/me'));
 
   /* ---------------- Chat ---------------- */
 
-  Future<ChatReply> chat(String message, {String? sessionId}) async => ChatReply.fromJson(
-        await client.post('/chat', body: {'message': message, 'sessionId': ?sessionId}),
+  Future<ChatReply> chat(String message, {String? sessionId}) async =>
+      ChatReply.fromJson(
+        await client.post(
+          '/chat',
+          body: {'message': message, 'sessionId': ?sessionId},
+        ),
       );
 
   Future<List<ChatSession>> chatSessions() async =>
-      unwrapList(await client.get('/chat/sessions'), ['sessions']).map(ChatSession.fromJson).toList()
+      unwrapList(await client.get('/chat/sessions'), [
+          'sessions',
+        ]).map(ChatSession.fromJson).toList()
         ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   Future<List<ChatMessage>> chatMessages(String sessionId) async {
@@ -51,27 +69,36 @@ class TelevorisApi {
     final list = res is Map<String, dynamic> && res['messages'] is List
         ? res['messages'] as List
         : unwrapList(res, ['messages']);
-    return list.map(ChatMessage.fromJson).where((m) => m.role != 'system').toList();
+    return list
+        .map(ChatMessage.fromJson)
+        .where((m) => m.role != 'system')
+        .toList();
   }
-
 
   /* ---------------- Scripts ---------------- */
 
-  Future<Script> generateScript(String idea, {String? sessionId}) async => Script.fromJson(
-        await client.post('/scripts/generate', body: {
-          'idea': idea,
-          'sessionId': ?sessionId,
-        }),
+  Future<Script> generateScript(String idea, {String? sessionId}) async =>
+      Script.fromJson(
+        await client.post(
+          '/scripts/generate',
+          body: {'idea': idea, 'sessionId': ?sessionId},
+        ),
       );
 
-  Future<Script> getScript(String id) async => Script.fromJson(await client.get('/scripts/${_id(id)}'));
+  Future<Script> getScript(String id) async =>
+      Script.fromJson(await client.get('/scripts/${_id(id)}'));
 
   Future<Script> updateScript(Script s) async => Script.fromJson(
-        await client.put('/scripts/${_id(s.id)}', body: {
-          'title': s.title,
-          'scenes': [for (var i = 0; i < s.scenes.length; i++) s.scenes[i].toJson(i)],
-        }),
-      );
+    await client.put(
+      '/scripts/${_id(s.id)}',
+      body: {
+        'title': s.title,
+        'scenes': [
+          for (var i = 0; i < s.scenes.length; i++) s.scenes[i].toJson(i),
+        ],
+      },
+    ),
+  );
 
   /* ---------------- Videos ---------------- */
 
@@ -85,31 +112,45 @@ class TelevorisApi {
     required VideoShape aspectRatio,
     required int durationSec,
     required String idempotencyKey,
-  }) async =>
-      VideoJob.fromJson(await client.post(
-        '/videos',
-        body: {'scriptId': scriptId, 'aspectRatio': aspectRatio.api, 'durationSec': durationSec},
-        headers: {'X-Idempotency-Key': idempotencyKey},
-      ));
+  }) async => VideoJob.fromJson(
+    await client.post(
+      '/videos',
+      body: {
+        'scriptId': scriptId,
+        'aspectRatio': aspectRatio.api,
+        'durationSec': durationSec,
+      },
+      headers: {'X-Idempotency-Key': idempotencyKey},
+    ),
+  );
 
-  Future<VideoJob> video(String id) async => VideoJob.fromJson(await client.get('/videos/${_id(id)}'));
+  Future<VideoJob> video(String id) async =>
+      VideoJob.fromJson(await client.get('/videos/${_id(id)}'));
 
   /// URL the video player streams from; needs [ApiClient.authHeaders].
   Uri videoFileUrl(String id) => client.uri('/videos/${_id(id)}/file');
 
-  Future<Uint8List> videoFile(String id) => client.bytes('/videos/${_id(id)}/file');
+  Future<Uint8List> videoFile(String id) =>
+      client.bytes('/videos/${_id(id)}/file');
 
   /* ---------------- Plans and preferences ---------------- */
 
-  Future<PlanCatalog> plans() async => PlanCatalog.fromJson(await client.get('/plans'));
+  Future<PlanCatalog> plans() async =>
+      PlanCatalog.fromJson(await client.get('/plans'));
 
   /// Confirms an on-chain payment for [planId] by its transaction hash; the backend raises the quota.
-  Future<PaymentResult> verifyPayment(String planId, String txHash) async => PaymentResult.fromJson(
-        await client.post('/payments/verify-hash', body: {'planId': planId, 'txHash': txHash}),
+  Future<PaymentResult> verifyPayment(String planId, String txHash) async =>
+      PaymentResult.fromJson(
+        await client.post(
+          '/payments/verify-hash',
+          body: {'planId': planId, 'txHash': txHash},
+        ),
       );
 
   Future<List<Payment>> paymentHistory() async =>
-      unwrapList(await client.get('/payments/history'), ['items']).map(Payment.fromJson).toList()
+      unwrapList(await client.get('/payments/history'), [
+          'items',
+        ]).map(Payment.fromJson).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   /// Null when the account has no subscription record yet.
@@ -118,10 +159,13 @@ class TelevorisApi {
     return res is Map<String, dynamic> ? Subscription.fromJson(res) : null;
   }
 
-  Future<Preferences> preferences() async => Preferences.fromJson(await client.get('/user/preferences'));
+  Future<Preferences> preferences() async =>
+      Preferences.fromJson(await client.get('/user/preferences'));
 
   Future<Preferences> updatePreferences(Preferences p) async =>
-      Preferences.fromJson(await client.put('/user/preferences', body: p.toJson()));
+      Preferences.fromJson(
+        await client.put('/user/preferences', body: p.toJson()),
+      );
 
   /* ---------------- History ---------------- */
 
@@ -135,7 +179,9 @@ class TelevorisApi {
     for (final v in videos) {
       byScript.putIfAbsent(v.scriptId, () => []).add(v);
     }
-    return scripts.map((s) => HistoryEntry(s, byScript[s.id] ?? const [])).toList()
+    return scripts
+        .map((s) => HistoryEntry(s, byScript[s.id] ?? const []))
+        .toList()
       ..sort((a, b) => b.script.updatedAt.compareTo(a.script.updatedAt));
   }
 }

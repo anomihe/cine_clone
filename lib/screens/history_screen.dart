@@ -55,7 +55,8 @@ class HistoryScreenState extends State<HistoryScreen> {
       if (_filter == _Filter.withVideo && e.videos.isEmpty) return false;
       if (_filter == _Filter.scriptsOnly && e.videos.isNotEmpty) return false;
       if (term.isEmpty) return true;
-      return e.script.title.toLowerCase().contains(term) || e.script.idea.toLowerCase().contains(term);
+      return e.script.title.toLowerCase().contains(term) ||
+          e.script.idea.toLowerCase().contains(term);
     }).toList();
   }
 
@@ -69,7 +70,10 @@ class HistoryScreenState extends State<HistoryScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search scripts'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search scripts',
+              ),
               onChanged: (v) => setState(() => _search = v),
             ),
           ),
@@ -85,7 +89,11 @@ class HistoryScreenState extends State<HistoryScreen> {
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(label: Text(label), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: _filter == f,
+                      onSelected: (_) => setState(() => _filter = f),
+                    ),
                   ),
               ],
             ),
@@ -94,26 +102,33 @@ class HistoryScreenState extends State<HistoryScreen> {
           Expanded(
             child: entries == null
                 ? (_error != null
-                    ? EmptyState(
-                        icon: Icons.wifi_off,
-                        title: 'Could not load History',
-                        message: _error!,
-                        action: FilledButton(onPressed: refresh, child: const Text('Try again')),
-                      )
-                    : const Center(child: CircularProgressIndicator()))
+                      ? EmptyState(
+                          icon: Icons.wifi_off,
+                          title: 'Could not load History',
+                          message: _error!,
+                          action: FilledButton(
+                            onPressed: refresh,
+                            child: const Text('Try again'),
+                          ),
+                        )
+                      : const Center(child: CircularProgressIndicator()))
                 : RefreshIndicator(
                     onRefresh: refresh,
                     child: _visible.isEmpty
-                        ? ListView(children: [
-                            const SizedBox(height: 60),
-                            EmptyState(
-                              icon: Icons.video_library_outlined,
-                              title: entries.isEmpty ? 'Nothing here yet' : 'No matches',
-                              message: entries.isEmpty
-                                  ? 'Scripts and videos you create will appear here.'
-                                  : 'Try a different search or filter.',
-                            ),
-                          ])
+                        ? ListView(
+                            children: [
+                              const SizedBox(height: 60),
+                              EmptyState(
+                                icon: Icons.video_library_outlined,
+                                title: entries.isEmpty
+                                    ? 'Nothing here yet'
+                                    : 'No matches',
+                                message: entries.isEmpty
+                                    ? 'Scripts and videos you create will appear here.'
+                                    : 'Try a different search or filter.',
+                              ),
+                            ],
+                          )
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             itemCount: _visible.length,
@@ -157,25 +172,36 @@ class _HistoryCard extends StatelessWidget {
                         s.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
-                    if (entry.latestVideo != null) VideoStatusPill(job: entry.latestVideo!),
+                    if (entry.latestVideo != null)
+                      VideoStatusPill(job: entry.latestVideo!),
                   ],
                 ),
                 if (s.idea.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(s.idea, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onSurfaceVariant)),
+                  Text(
+                    s.idea,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
                 ],
                 const SizedBox(height: 8),
                 Text(
                   '${s.scenes.length} scenes · ${entry.videos.length} ${entry.videos.length == 1 ? 'video' : 'videos'} · ${relativeTime(s.updatedAt)}',
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
                 if (entry.videos.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  for (final v in entry.videos.take(3))
-                    _VideoRow(job: v),
+                  for (final v in entry.videos.take(3)) _VideoRow(job: v),
                 ],
               ],
             ),
@@ -196,16 +222,22 @@ class _VideoRow extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: job.status == VideoStatus.completed
-          ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VideoDetailScreen(job: job)))
+          ? () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => VideoDetailScreen(job: job)),
+            )
           : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
             Icon(
-              job.status == VideoStatus.completed ? Icons.play_circle_outline : Icons.movie_outlined,
+              job.status == VideoStatus.completed
+                  ? Icons.play_circle_outline
+                  : Icons.movie_outlined,
               size: 20,
-              color: job.status == VideoStatus.completed ? scheme.primary : scheme.onSurfaceVariant,
+              color: job.status == VideoStatus.completed
+                  ? scheme.primary
+                  : scheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -232,15 +264,21 @@ class VideoDetailScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final size = formatBytes(job.fileSize);
     return Scaffold(
-      appBar: AppBar(title: Text(job.scriptTitle, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(job.scriptTitle, overflow: TextOverflow.ellipsis),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           VideoPlayerCard(job: job),
           const SizedBox(height: 12),
           Text(
-            [job.aspectRatio.label, '${job.durationSec}s', formatDate(job.createdAt, time: true), if (size.isNotEmpty) size]
-                .join(' · '),
+            [
+              job.aspectRatio.label,
+              '${job.durationSec}s',
+              formatDate(job.createdAt, time: true),
+              if (size.isNotEmpty) size,
+            ].join(' · '),
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),

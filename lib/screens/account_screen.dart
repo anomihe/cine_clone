@@ -37,7 +37,11 @@ class AccountScreenState extends State<AccountScreen> {
     final auth = context.read<AuthController>();
     setState(() => _error = null);
     try {
-      final results = await Future.wait([api.mySubscription(), api.plans(), auth.refreshUser()]);
+      final results = await Future.wait([
+        api.mySubscription(),
+        api.plans(),
+        auth.refreshUser(),
+      ]);
       if (!mounted) return;
       setState(() {
         _sub = results[0] as Subscription?;
@@ -49,8 +53,12 @@ class AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _openWebsite(String path) async {
-    final ok = await launchUrl(Uri.parse('${AppConfig.websiteUrl}$path'), mode: LaunchMode.externalApplication);
-    if (!ok && mounted) showMessage(context, 'Could not open ${AppConfig.websiteUrl}.');
+    final ok = await launchUrl(
+      Uri.parse('${AppConfig.websiteUrl}$path'),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted)
+      showMessage(context, 'Could not open ${AppConfig.websiteUrl}.');
   }
 
   Future<void> _buy(Plan plan) async {
@@ -61,7 +69,10 @@ class AccountScreenState extends State<AccountScreen> {
       builder: (_) => PaymentSheet(plan: plan, catalog: _catalog!),
     );
     if (paid == null || !mounted) return;
-    showMessage(context, '${plan.videoQuota} videos added. ${paid.planName} is active.');
+    showMessage(
+      context,
+      '${plan.videoQuota} videos added. ${paid.planName} is active.',
+    );
     refresh();
   }
 
@@ -71,8 +82,14 @@ class AccountScreenState extends State<AccountScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Log out?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Log out')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Log out'),
+          ),
         ],
       ),
     );
@@ -104,17 +121,37 @@ class AccountScreenState extends State<AccountScreen> {
                         radius: 26,
                         backgroundColor: scheme.primary,
                         foregroundColor: scheme.onPrimary,
-                        child: Text(user.initials, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+                        child: Text(
+                          user.initials,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(user.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                            Text(user.email, style: TextStyle(color: scheme.onSurfaceVariant)),
-                            Text('Member since ${formatDate(user.createdAt)}',
-                                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                            Text(
+                              user.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 17,
+                              ),
+                            ),
+                            Text(
+                              user.email,
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
+                            Text(
+                              'Member since ${formatDate(user.createdAt)}',
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -124,7 +161,13 @@ class AccountScreenState extends State<AccountScreen> {
               ),
             const SizedBox(height: 16),
             if (_error != null) ...[
-              Notice(message: _error!, action: TextButton(onPressed: refresh, child: const Text('Try again'))),
+              Notice(
+                message: _error!,
+                action: TextButton(
+                  onPressed: refresh,
+                  child: const Text('Try again'),
+                ),
+              ),
               const SizedBox(height: 16),
             ],
             Card(
@@ -135,25 +178,43 @@ class AccountScreenState extends State<AccountScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('Your plan', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          'Your plan',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                         const Spacer(),
                         if (sub?.status != null)
                           StatusPill(
                             label: _statusLabel(sub!.status!),
-                            color: sub.status == 'ACTIVE' ? scheme.success : scheme.onSurfaceVariant,
+                            color: sub.status == 'ACTIVE'
+                                ? scheme.success
+                                : scheme.onSurfaceVariant,
                           ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(sub?.plan?.name ?? 'Free', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(
+                      sub?.plan?.name ?? 'Free',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     if (sub?.periodEnd != null)
-                      Text('Renews or ends ${formatDate(sub!.periodEnd!)}', style: TextStyle(color: scheme.onSurfaceVariant)),
+                      Text(
+                        'Renews or ends ${formatDate(sub!.periodEnd!)}',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         const Text('Videos used'),
                         const Spacer(),
-                        Text(limit > 0 ? '$used of $limit' : '$used', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(
+                          limit > 0 ? '$used of $limit' : '$used',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -171,13 +232,24 @@ class AccountScreenState extends State<AccountScreen> {
             ),
             if (_catalog != null && _catalog!.plans.isEmpty) ...[
               const SizedBox(height: 24),
-              Text('Plans', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                'Plans',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 4),
-              Text('No plans are available right now.', style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(
+                'No plans are available right now.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
             ],
             if (_catalog != null && _catalog!.plans.isNotEmpty) ...[
               const SizedBox(height: 24),
-              Text('Plans', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                'Plans',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 4),
               Text(
                 _catalog!.canPay
@@ -202,14 +274,22 @@ class AccountScreenState extends State<AccountScreen> {
                     title: const Text('Creative preferences'),
                     subtitle: const Text('Genres, style, tone and pacing'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PreferencesScreen())),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PreferencesScreen(),
+                      ),
+                    ),
                   ),
                   const Divider(indent: 56),
                   ListTile(
                     leading: const Icon(Icons.receipt_long_outlined),
                     title: const Text('Payment history'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaymentHistoryScreen())),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PaymentHistoryScreen(),
+                      ),
+                    ),
                   ),
                   const Divider(indent: 56),
                   const _ThemeTile(),
@@ -223,14 +303,19 @@ class AccountScreenState extends State<AccountScreen> {
                   const Divider(indent: 56),
                   ListTile(
                     leading: Icon(Icons.logout, color: scheme.error),
-                    title: Text('Log out', style: TextStyle(color: scheme.error)),
+                    title: Text(
+                      'Log out',
+                      style: TextStyle(color: scheme.error),
+                    ),
                     onTap: _logout,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            const Center(child: Opacity(opacity: 0.6, child: Wordmark(height: 20))),
+            const Center(
+              child: Opacity(opacity: 0.6, child: Wordmark(height: 20)),
+            ),
           ],
         ),
       ),
@@ -238,11 +323,11 @@ class AccountScreenState extends State<AccountScreen> {
   }
 
   static String _statusLabel(String s) => switch (s) {
-        'ACTIVE' => 'Active',
-        'EXPIRED' => 'Expired',
-        'CANCELED' => 'Cancelled',
-        _ => s,
-      };
+    'ACTIVE' => 'Active',
+    'EXPIRED' => 'Expired',
+    'CANCELED' => 'Cancelled',
+    _ => s,
+  };
 }
 
 class _PlanTile extends StatelessWidget {
@@ -261,7 +346,10 @@ class _PlanTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainer,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: current ? scheme.primary : scheme.outlineVariant, width: current ? 1.6 : 1),
+          border: Border.all(
+            color: current ? scheme.primary : scheme.outlineVariant,
+            width: current ? 1.6 : 1,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,18 +360,36 @@ class _PlanTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(plan.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      if (current) ...[const SizedBox(width: 8), StatusPill(label: 'Current', color: scheme.primary)],
+                      Text(
+                        plan.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (current) ...[
+                        const SizedBox(width: 8),
+                        StatusPill(label: 'Current', color: scheme.primary),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${plan.videoQuota} videos${plan.priorityQueue ? ' · priority queue' : ''}',
-                    style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                   ),
                   if (plan.description.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(plan.description, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
+                    Text(
+                      plan.description,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -291,12 +397,24 @@ class _PlanTile extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('${plan.price} SOL', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(plan.intervalLabel, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+                Text(
+                  '${plan.price} SOL',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  plan.intervalLabel,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
                 if (onBuy != null) ...[
                   const SizedBox(height: 8),
                   FilledButton.tonal(
-                    style: FilledButton.styleFrom(minimumSize: const Size(72, 36), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(72, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
                     onPressed: onBuy,
                     child: Text(current ? 'Renew' : 'Buy'),
                   ),
@@ -321,16 +439,34 @@ class _ThemeTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(children: [Icon(Icons.palette_outlined), SizedBox(width: 16), Text('Appearance')]),
+          const Row(
+            children: [
+              Icon(Icons.palette_outlined),
+              SizedBox(width: 16),
+              Text('Appearance'),
+            ],
+          ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<ThemeMode>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto_outlined, size: 18)),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined, size: 18)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined, size: 18)),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined, size: 18),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined, size: 18),
+                ),
               ],
               selected: {theme.mode},
               onSelectionChanged: (s) => theme.setMode(s.first),

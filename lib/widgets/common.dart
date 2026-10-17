@@ -30,7 +30,10 @@ class LogoTile extends StatelessWidget {
       width: size,
       height: size,
       padding: EdgeInsets.all(size * 0.14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.28)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
       child: Image.asset('assets/brand/mark.png', fit: BoxFit.contain),
     );
   }
@@ -39,7 +42,13 @@ class LogoTile extends StatelessWidget {
 enum Tone { info, success, warning, danger }
 
 class Notice extends StatelessWidget {
-  const Notice({super.key, required this.message, this.tone = Tone.danger, this.title, this.action});
+  const Notice({
+    super.key,
+    required this.message,
+    this.tone = Tone.danger,
+    this.title,
+    this.action,
+  });
   final String message;
   final String? title;
   final Tone tone;
@@ -79,10 +88,17 @@ class Notice extends StatelessWidget {
                 if (title != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(title!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      title!,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 Text(message),
-                if (action != null) Padding(padding: const EdgeInsets.only(top: 8), child: action),
+                if (action != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: action,
+                  ),
               ],
             ),
           ),
@@ -93,7 +109,13 @@ class Notice extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
   final IconData icon;
   final String title;
   final String message;
@@ -111,14 +133,26 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Icon(icon, color: scheme.onPrimaryContainer, size: 30),
             ),
             const SizedBox(height: 16),
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
-            if (action != null) Padding(padding: const EdgeInsets.only(top: 18), child: action),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            if (action != null)
+              Padding(padding: const EdgeInsets.only(top: 18), child: action),
           ],
         ),
       ),
@@ -136,14 +170,30 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
+      ),
     );
   }
 }
 
 class LoadingButton extends StatelessWidget {
-  const LoadingButton({super.key, required this.label, required this.onPressed, this.loading = false, this.icon});
+  const LoadingButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.icon,
+  });
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
@@ -154,11 +204,18 @@ class LoadingButton extends StatelessWidget {
     return FilledButton(
       onPressed: loading ? null : onPressed,
       child: loading
-          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+          ? const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.4),
+            )
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+                if (icon != null) ...[
+                  Icon(icon, size: 20),
+                  const SizedBox(width: 8),
+                ],
                 Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
               ],
             ),
@@ -170,10 +227,12 @@ void showMessage(BuildContext context, String text, {bool error = false}) {
   final scheme = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(text),
-      backgroundColor: error ? scheme.error : null,
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: error ? scheme.error : null,
+      ),
+    );
 }
 
 String relativeTime(DateTime t) {

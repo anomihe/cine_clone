@@ -107,9 +107,15 @@ class WorkspaceController extends ChangeNotifier {
     _notify();
     try {
       // The idea is the typed text, or else what the person said in the chat.
-      final fromChat = messages.where((m) => m.isUser).map((m) => m.content).join('\n\n');
-      var idea = (typedIdea?.trim().isNotEmpty ?? false) ? typedIdea!.trim() : fromChat;
-      if (idea.length > AppConfig.maxIdeaChars) idea = idea.substring(idea.length - AppConfig.maxIdeaChars);
+      final fromChat = messages
+          .where((m) => m.isUser)
+          .map((m) => m.content)
+          .join('\n\n');
+      var idea = (typedIdea?.trim().isNotEmpty ?? false)
+          ? typedIdea!.trim()
+          : fromChat;
+      if (idea.length > AppConfig.maxIdeaChars)
+        idea = idea.substring(idea.length - AppConfig.maxIdeaChars);
       if (idea.isEmpty) {
         generateError = 'Describe your idea first.';
         return false;
@@ -143,7 +149,9 @@ class WorkspaceController extends ChangeNotifier {
         if (latestVideo.inFlight) _startPolling();
       }
     } catch (e) {
-      generateError = e is ApiException && e.status == 404 ? 'That script is no longer available.' : errorMessage(e);
+      generateError = e is ApiException && e.status == 404
+          ? 'That script is no longer available.'
+          : errorMessage(e);
     } finally {
       loadingScript = false;
       _notify();
@@ -163,19 +171,23 @@ class WorkspaceController extends ChangeNotifier {
     _notify();
   }
 
-  void addScene() => edit((s) => s.scenes.add(Scene(
+  void addScene() => edit(
+    (s) => s.scenes.add(
+      Scene(
         number: s.scenes.length + 1,
         visual: '',
         narration: '',
         durationSec: s.scenes.isEmpty ? 5 : s.scenes.last.durationSec,
-      )));
+      ),
+    ),
+  );
 
   void removeScene(int index) => edit((s) => s.scenes.removeAt(index));
 
   void moveScene(int from, int to) => edit((s) {
-        final scene = s.scenes.removeAt(from);
-        s.scenes.insert(to.clamp(0, s.scenes.length), scene);
-      });
+    final scene = s.scenes.removeAt(from);
+    s.scenes.insert(to.clamp(0, s.scenes.length), scene);
+  });
 
   Future<bool> save() async {
     _autosave?.cancel();
@@ -206,8 +218,10 @@ class WorkspaceController extends ChangeNotifier {
     try {
       final o = await api.videoOptions();
       options = o;
-      if (aspectRatio == null || !o.aspectRatios.contains(aspectRatio)) aspectRatio = o.aspectRatios.first;
-      if (duration == null || !o.durations.contains(duration)) duration = o.durations.first;
+      if (aspectRatio == null || !o.aspectRatios.contains(aspectRatio))
+        aspectRatio = o.aspectRatios.first;
+      if (duration == null || !o.durations.contains(duration))
+        duration = o.durations.first;
     } catch (e) {
       optionsError = errorMessage(e);
     }
@@ -228,7 +242,8 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> submitVideo() async {
     final d = draft;
-    if (d == null || aspectRatio == null || duration == null || submitting) return;
+    if (d == null || aspectRatio == null || duration == null || submitting)
+      return;
     submitting = true;
     submitError = null;
     _notify();
@@ -252,7 +267,9 @@ class WorkspaceController extends ChangeNotifier {
       final existing = e.details?['videoId'];
       if (e.status == 409 && existing is String && existing.isNotEmpty) {
         // The same request was already accepted: follow that video instead of failing.
-        job = await api.video(existing).catchError((_) => _placeholderJob(existing, d));
+        job = await api
+            .video(existing)
+            .catchError((_) => _placeholderJob(existing, d));
         step = WorkspaceStep.video;
         _startPolling();
         return;
@@ -279,11 +296,16 @@ class WorkspaceController extends ChangeNotifier {
 
   void _scheduleNextPoll() {
     final base = AppConfig.videoPollInterval;
-    final delay = _pollFailures == 0 ? base : base * (1 << _pollFailures.clamp(0, 4));
-    _poll = Timer(delay > const Duration(seconds: 30) ? const Duration(seconds: 30) : delay, () async {
-      await refreshJob();
-      if (!_disposed && (job?.inFlight ?? false)) _scheduleNextPoll();
-    });
+    final delay = _pollFailures == 0
+        ? base
+        : base * (1 << _pollFailures.clamp(0, 4));
+    _poll = Timer(
+      delay > const Duration(seconds: 30) ? const Duration(seconds: 30) : delay,
+      () async {
+        await refreshJob();
+        if (!_disposed && (job?.inFlight ?? false)) _scheduleNextPoll();
+      },
+    );
   }
 
   Future<void> refreshJob() async {
@@ -310,15 +332,15 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   VideoJob _placeholderJob(String id, Script d) => VideoJob(
-        id: id,
-        scriptId: d.id,
-        scriptTitle: d.title,
-        status: VideoStatus.queued,
-        aspectRatio: aspectRatio ?? VideoShape.landscape,
-        durationSec: duration ?? 5,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+    id: id,
+    scriptId: d.id,
+    scriptTitle: d.title,
+    status: VideoStatus.queued,
+    aspectRatio: aspectRatio ?? VideoShape.landscape,
+    durationSec: duration ?? 5,
+    createdAt: DateTime.now(),
+    updatedAt: DateTime.now(),
+  );
 
   void _resetVideo() {
     _poll?.cancel();
@@ -345,7 +367,8 @@ class WorkspaceController extends ChangeNotifier {
 
   static String _newKey() {
     final r = Random.secure();
-    String hex(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+    String hex(int n) =>
+        List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
     return '${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + r.nextInt(4)).toRadixString(16)}${hex(3)}-${hex(12)}';
   }
 

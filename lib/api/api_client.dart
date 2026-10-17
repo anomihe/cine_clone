@@ -27,9 +27,12 @@ class ApiException implements Exception {
     final message = raw is List
         ? raw.join('. ')
         : (raw is String && raw.isNotEmpty ? raw : _defaultMessage(status));
-    final details = map['details'] is Map<String, dynamic> ? map['details'] as Map<String, dynamic> : null;
+    final details = map['details'] is Map<String, dynamic>
+        ? map['details'] as Map<String, dynamic>
+        : null;
     var code = _codeFromStatus(status);
-    if ((status == 403 || status == 429) && RegExp('quota|limit', caseSensitive: false).hasMatch(message)) {
+    if ((status == 403 || status == 429) &&
+        RegExp('quota|limit', caseSensitive: false).hasMatch(message)) {
       code = 'LIMIT_REACHED';
     }
     return ApiException(status, code, message, details);
@@ -59,7 +62,8 @@ class ApiException implements Exception {
   }
 
   static String _defaultMessage(int status) {
-    if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+    if (status >= 500)
+      return 'Something went wrong on our side. Please try again in a moment.';
     if (status == 401) return 'Your session has ended. Please log in again.';
     if (status == 403) return 'You do not have access to this.';
     if (status == 404) return 'We could not find what you were looking for.';
@@ -80,7 +84,8 @@ String errorMessage(Object error) {
 ///
 /// The live API wraps successful replies as `{ success: true, data: ... }`; [send] unwraps them.
 class ApiClient {
-  ApiClient({http.Client? client, this.baseUrl = AppConfig.apiBaseUrl}) : _http = client ?? http.Client();
+  ApiClient({http.Client? client, this.baseUrl = AppConfig.apiBaseUrl})
+    : _http = client ?? http.Client();
 
   final http.Client _http;
   final String baseUrl;
@@ -99,13 +104,22 @@ class ApiClient {
     return q.isEmpty ? base : base.replace(queryParameters: q);
   }
 
-  Map<String, String> authHeaders() => {if (token != null) 'Authorization': 'Bearer $token'};
+  Map<String, String> authHeaders() => {
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
 
-  Future<dynamic> get(String path, {Map<String, Object?>? query}) => send('GET', path, query: query);
-  Future<dynamic> post(String path, {Object? body, Map<String, String>? headers, bool anonymous = false}) =>
-      send('POST', path, body: body, headers: headers, anonymous: anonymous);
-  Future<dynamic> put(String path, {Object? body}) => send('PUT', path, body: body);
-  Future<dynamic> patch(String path, {Object? body}) => send('PATCH', path, body: body);
+  Future<dynamic> get(String path, {Map<String, Object?>? query}) =>
+      send('GET', path, query: query);
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+    bool anonymous = false,
+  }) => send('POST', path, body: body, headers: headers, anonymous: anonymous);
+  Future<dynamic> put(String path, {Object? body}) =>
+      send('PUT', path, body: body);
+  Future<dynamic> patch(String path, {Object? body}) =>
+      send('PATCH', path, body: body);
   Future<dynamic> delete(String path) => send('DELETE', path);
 
   Future<dynamic> send(
@@ -127,13 +141,27 @@ class ApiClient {
 
     final http.Response res;
     try {
-      res = await http.Response.fromStream(await _http.send(request).timeout(AppConfig.requestTimeout));
+      res = await http.Response.fromStream(
+        await _http.send(request).timeout(AppConfig.requestTimeout),
+      );
     } on TimeoutException {
-      throw ApiException(0, 'NETWORK_ERROR', 'The request took too long. Please try again.');
+      throw ApiException(
+        0,
+        'NETWORK_ERROR',
+        'The request took too long. Please try again.',
+      );
     } on SocketException {
-      throw ApiException(0, 'NETWORK_ERROR', 'We could not reach Televoris. Check your connection and try again.');
+      throw ApiException(
+        0,
+        'NETWORK_ERROR',
+        'We could not reach Televoris. Check your connection and try again.',
+      );
     } on http.ClientException {
-      throw ApiException(0, 'NETWORK_ERROR', 'We could not reach Televoris. Check your connection and try again.');
+      throw ApiException(
+        0,
+        'NETWORK_ERROR',
+        'We could not reach Televoris. Check your connection and try again.',
+      );
     }
 
     final decoded = _decode(res.bodyBytes);
@@ -149,9 +177,15 @@ class ApiClient {
   Future<Uint8List> bytes(String path) async {
     final http.Response res;
     try {
-      res = await _http.get(uri(path), headers: authHeaders()).timeout(const Duration(minutes: 5));
+      res = await _http
+          .get(uri(path), headers: authHeaders())
+          .timeout(const Duration(minutes: 5));
     } on Exception {
-      throw ApiException(0, 'NETWORK_ERROR', 'The download did not finish. Check your connection and try again.');
+      throw ApiException(
+        0,
+        'NETWORK_ERROR',
+        'The download did not finish. Check your connection and try again.',
+      );
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException.fromResponse(res.statusCode, _decode(res.bodyBytes));
@@ -168,7 +202,15 @@ class ApiClient {
     }
   }
 
-  static const _envelopeKeys = {'success', 'data', 'message', 'statusCode', 'timestamp', 'path', 'code'};
+  static const _envelopeKeys = {
+    'success',
+    'data',
+    'message',
+    'statusCode',
+    'timestamp',
+    'path',
+    'code',
+  };
 
   /// Unwraps `{ success, statusCode, data, timestamp }`, but keeps replies that carry
   /// anything else (such as `meta`) whole, as the web app does.

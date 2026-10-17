@@ -11,7 +11,8 @@ enum AuthStatus { loading, signedOut, signedIn }
 
 /// Holds the signed-in user and keeps the token in the device's secure storage.
 class AuthController extends ChangeNotifier {
-  AuthController(this.api, {FlutterSecureStorage? storage}) : _storage = storage ?? const FlutterSecureStorage() {
+  AuthController(this.api, {FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage() {
     api.client.onUnauthorized = _expire;
   }
 
@@ -55,7 +56,8 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login(String email, String password) => _signIn(api.login(email.trim(), password));
+  Future<void> login(String email, String password) =>
+      _signIn(api.login(email.trim(), password));
 
   Future<void> register(String name, String email, String password) =>
       _signIn(api.register(name.trim(), email.trim(), password));
@@ -97,7 +99,9 @@ class AuthController extends ChangeNotifier {
     try {
       final parts = token.split('.');
       if (parts.length != 3) return false;
-      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
       final exp = payload['exp'];
       if (exp is! num) return false;
       return DateTime.now().millisecondsSinceEpoch ~/ 1000 >= exp;

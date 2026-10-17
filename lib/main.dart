@@ -45,6 +45,7 @@ class TelevorisApp extends StatelessWidget {
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: theme.mode,
+          navigatorKey: rootNavigatorKey,
           home: const _AuthGate(),
         ),
       ),
@@ -52,34 +53,38 @@ class TelevorisApp extends StatelessWidget {
   }
 }
 
+/// One navigator for the whole app, so the phone's back button walks back through
+/// screens (Create account → Log in) instead of closing the app.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 /// Shows the sign-in flow or the app, and swaps between them as the session changes.
-class _AuthGate extends StatelessWidget {
+class _AuthGate extends StatefulWidget {
   const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  AuthStatus? _last;
 
   @override
   Widget build(BuildContext context) {
     final status = context.select<AuthController, AuthStatus>((a) => a.status);
+    if (_last != null && _last != status) {
+      // Signing in or out: close any screens opened on top (sign-up, settings…).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+      });
+    }
+    _last = status;
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
       child: switch (status) {
         AuthStatus.loading => const _Splash(),
-        AuthStatus.signedOut => const _SignedOutNavigator(),
+        AuthStatus.signedOut => const LoginScreen(key: ValueKey('login')),
         AuthStatus.signedIn => const HomeShell(key: ValueKey('home')),
       },
-    );
-  }
-}
-
-/// Own navigator so the sign-in screens can push and pop without touching the app's routes.
-class _SignedOutNavigator extends StatelessWidget {
-  const _SignedOutNavigator();
-
-  @override
-  Widget build(BuildContext context) {
-    return Navigator(
-      key: const ValueKey('auth'),
-      onGenerateRoute: (_) =>
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
   }
 }

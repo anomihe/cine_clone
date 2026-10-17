@@ -2,16 +2,22 @@ import 'dart:math';
 
 // App-side shapes for the Televoris API, with converters from the backend's DTOs.
 
-String _str(dynamic v, [String fallback = '']) => v == null ? fallback : v.toString();
-int _int(dynamic v, [int fallback = 0]) => v is num ? v.toInt() : int.tryParse(_str(v)) ?? fallback;
-double? _double(dynamic v) => v is num ? v.toDouble() : double.tryParse(_str(v));
-DateTime _date(dynamic v) => DateTime.tryParse(_str(v))?.toLocal() ?? DateTime.now();
+String _str(dynamic v, [String fallback = '']) =>
+    v == null ? fallback : v.toString();
+int _int(dynamic v, [int fallback = 0]) =>
+    v is num ? v.toInt() : int.tryParse(_str(v)) ?? fallback;
+double? _double(dynamic v) =>
+    v is num ? v.toDouble() : double.tryParse(_str(v));
+DateTime _date(dynamic v) =>
+    DateTime.tryParse(_str(v))?.toLocal() ?? DateTime.now();
 String? _blankToNull(dynamic v) {
   final s = v?.toString().trim() ?? '';
   return s.isEmpty ? null : s;
 }
+
 List<dynamic> _list(dynamic v) => v is List ? v : const [];
-Map<String, dynamic> _map(dynamic v) => v is Map<String, dynamic> ? v : const {};
+Map<String, dynamic> _map(dynamic v) =>
+    v is Map<String, dynamic> ? v : const {};
 
 /// Reads a list from a bare array or a wrapper such as `{ items }`, `{ data }` or `{ sessions }`.
 List<dynamic> unwrapList(dynamic res, [List<String> keys = const []]) {
@@ -33,11 +39,18 @@ enum VideoShape {
   final String label;
   final String name_;
 
-  double get value => switch (this) { landscape => 16 / 9, portrait => 9 / 16, square => 1 };
+  double get value => switch (this) {
+    landscape => 16 / 9,
+    portrait => 9 / 16,
+    square => 1,
+  };
 
   static VideoShape parse(dynamic v) {
     final s = _str(v);
-    return VideoShape.values.firstWhere((r) => r.api == s || r.label == s, orElse: () => VideoShape.landscape);
+    return VideoShape.values.firstWhere(
+      (r) => r.api == s || r.label == s,
+      orElse: () => VideoShape.landscape,
+    );
   }
 }
 
@@ -78,14 +91,14 @@ class User {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'email': email,
-        'name': name,
-        'role': isAdmin ? 'ADMIN' : 'USER',
-        'videoQuotaUsed': quotaUsed,
-        'videoQuotaLimit': quotaLimit,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-      };
+    'id': id,
+    'email': email,
+    'name': name,
+    'role': isAdmin ? 'ADMIN' : 'USER',
+    'videoQuotaUsed': quotaUsed,
+    'videoQuotaLimit': quotaLimit,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+  };
 
   String get initials {
     final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2);
@@ -97,9 +110,16 @@ class User {
 /// Stand-in display name from the part of the email before the @.
 String nameFromEmail(String email) {
   final local = email.split('@').first;
-  final words = local.replaceAll(RegExp(r'[._-]+'), ' ').replaceAll(RegExp(r'\d+'), '').trim();
+  final words = local
+      .replaceAll(RegExp(r'[._-]+'), ' ')
+      .replaceAll(RegExp(r'\d+'), '')
+      .trim();
   if (words.isEmpty) return local;
-  return words.split(' ').where((w) => w.isNotEmpty).map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
+  return words
+      .split(' ')
+      .where((w) => w.isNotEmpty)
+      .map((w) => w[0].toUpperCase() + w.substring(1))
+      .join(' ');
 }
 
 class AuthResult {
@@ -109,12 +129,20 @@ class AuthResult {
 
   factory AuthResult.fromJson(dynamic json) {
     final j = _map(json);
-    return AuthResult(_str(j['accessToken'] ?? j['token']), User.fromJson(j['user']));
+    return AuthResult(
+      _str(j['accessToken'] ?? j['token']),
+      User.fromJson(j['user']),
+    );
   }
 }
 
 class ChatMessage {
-  ChatMessage({required this.id, required this.role, required this.content, required this.createdAt});
+  ChatMessage({
+    required this.id,
+    required this.role,
+    required this.content,
+    required this.createdAt,
+  });
 
   final String id;
   final String role; // user | assistant
@@ -134,11 +162,11 @@ class ChatMessage {
   }
 
   factory ChatMessage.local(String role, String content) => ChatMessage(
-        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
-        role: role,
-        content: content,
-        createdAt: DateTime.now(),
-      );
+    id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+    role: role,
+    content: content,
+    createdAt: DateTime.now(),
+  );
 }
 
 class ChatReply {
@@ -149,8 +177,12 @@ class ChatReply {
 
   factory ChatReply.fromJson(dynamic json) {
     final j = _map(json);
-    final recent = _list(j['recentMessages']).map(ChatMessage.fromJson).toList();
-    final last = recent.reversed.where((m) => m.role == 'assistant').firstOrNull;
+    final recent = _list(j['recentMessages'])
+        .map(ChatMessage.fromJson)
+        .toList();
+    final last = recent.reversed
+        .where((m) => m.role == 'assistant')
+        .firstOrNull;
     return ChatReply(
       _str(j['sessionId']),
       ChatMessage(
@@ -165,7 +197,12 @@ class ChatReply {
 }
 
 class ChatSession {
-  ChatSession({required this.id, required this.title, required this.updatedAt, this.messageCount});
+  ChatSession({
+    required this.id,
+    required this.title,
+    required this.updatedAt,
+    this.messageCount,
+  });
   final String id;
   final String title;
   final DateTime updatedAt;
@@ -212,19 +249,33 @@ class Scene {
       visual: _str(j['visualPrompt']),
       narration: _str(j['narration']),
       durationSec: _int(j['durationSec'], 5),
-      extra: Map.of(j)..removeWhere((k, _) => const {'sceneNumber', 'visualPrompt', 'narration', 'durationSec'}.contains(k)),
+      extra: Map.of(j)
+        ..removeWhere(
+          (k, _) => const {
+            'sceneNumber',
+            'visualPrompt',
+            'narration',
+            'durationSec',
+          }.contains(k),
+        ),
     );
   }
 
   Map<String, dynamic> toJson(int index) => {
-        ...extra,
-        'sceneNumber': index + 1,
-        'visualPrompt': visual,
-        'narration': narration,
-        'durationSec': durationSec > 0 ? durationSec : 5,
-      };
+    ...extra,
+    'sceneNumber': index + 1,
+    'visualPrompt': visual,
+    'narration': narration,
+    'durationSec': durationSec > 0 ? durationSec : 5,
+  };
 
-  Scene copy() => Scene(number: number, visual: visual, narration: narration, durationSec: durationSec, extra: extra);
+  Scene copy() => Scene(
+    number: number,
+    visual: visual,
+    narration: narration,
+    durationSec: durationSec,
+    extra: extra,
+  );
 }
 
 class Script {
@@ -257,24 +308,28 @@ class Script {
       id: _str(j['id']),
       title: _str(j['title'], 'Untitled script'),
       idea: _str(j['ideaInput'] ?? j['idea']),
-      scenes: [for (var i = 0; i < scenes.length; i++) Scene.fromJson(scenes[i], i)],
+      scenes: [
+        for (var i = 0; i < scenes.length; i++) Scene.fromJson(scenes[i], i),
+      ],
       sessionId: j['sessionId'] as String?,
-      targetDurationSec: j['targetDurationSec'] == null ? null : _int(j['targetDurationSec']),
+      targetDurationSec: j['targetDurationSec'] == null
+          ? null
+          : _int(j['targetDurationSec']),
       createdAt: _date(j['createdAt']),
       updatedAt: _date(j['updatedAt'] ?? j['createdAt']),
     );
   }
 
   Script copy() => Script(
-        id: id,
-        title: title,
-        idea: idea,
-        scenes: scenes.map((s) => s.copy()).toList(),
-        sessionId: sessionId,
-        targetDurationSec: targetDurationSec,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    id: id,
+    title: title,
+    idea: idea,
+    scenes: scenes.map((s) => s.copy()).toList(),
+    sessionId: sessionId,
+    targetDurationSec: targetDurationSec,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 }
 
 enum VideoStatus { queued, processing, completed, failed }
@@ -312,7 +367,8 @@ class VideoJob {
   final double? progress;
   final String? progressLabel;
 
-  bool get inFlight => status == VideoStatus.queued || status == VideoStatus.processing;
+  bool get inFlight =>
+      status == VideoStatus.queued || status == VideoStatus.processing;
 
   factory VideoJob.fromJson(dynamic json) {
     final j = _map(json);
@@ -328,8 +384,11 @@ class VideoJob {
     // Scene progress: either a percentage, or completed/total scene counts.
     double? progress;
     String? label;
-    final pct = _double(j['progress'] ?? j['progressPercent'] ?? j['progressPercentage']);
-    final done = j['completedScenes'] ?? j['scenesCompleted'] ?? j['currentScene'];
+    final pct = _double(
+      j['progress'] ?? j['progressPercent'] ?? j['progressPercentage'],
+    );
+    final done =
+        j['completedScenes'] ?? j['scenesCompleted'] ?? j['currentScene'];
     final total = j['totalScenes'] ?? j['sceneCount'] ?? j['scenesTotal'];
     if (status == VideoStatus.completed) {
       progress = 1;
@@ -354,9 +413,9 @@ class VideoJob {
       failureReason: status != VideoStatus.failed
           ? null
           : (j['failureReason'] as String?) ??
-              (rejected
-                  ? 'The video service declined this script under its content policy. Edit the scenes and try again.'
-                  : 'The video could not be generated. Please try again.'),
+                (rejected
+                    ? 'The video service declined this script under its content policy. Edit the scenes and try again.'
+                    : 'The video could not be generated. Please try again.'),
       fileSize: size == null ? null : _int(size),
       progress: progress,
       progressLabel: label,
@@ -365,7 +424,12 @@ class VideoJob {
 }
 
 class VideoOptions {
-  VideoOptions({required this.durations, required this.aspectRatios, required this.used, required this.limit});
+  VideoOptions({
+    required this.durations,
+    required this.aspectRatios,
+    required this.used,
+    required this.limit,
+  });
   final List<int> durations;
   final List<VideoShape> aspectRatios;
   final int used;
@@ -375,25 +439,29 @@ class VideoOptions {
 
   factory VideoOptions.fromJson(dynamic json, User? me) {
     final j = _map(json);
-    final durations = _list(j['allowedDurations'])
-        .expand((d) => d is List ? d : [d])
-        .map((d) => _int(d))
-        .where((d) => d > 0)
-        .toSet()
-        .toList()
-      ..sort();
+    final durations =
+        _list(j['allowedDurations'])
+            .expand((d) => d is List ? d : [d])
+            .map((d) => _int(d))
+            .where((d) => d > 0)
+            .toSet()
+            .toList()
+          ..sort();
     // Like the web app, square is not offered: 1:1 falls back to landscape.
-    final ratios = _list(j['allowedAspectRatios'])
-        .map(VideoShape.parse)
-        .map((r) => r == VideoShape.square ? VideoShape.landscape : r)
-        .toSet()
-        .toList()
-      ..sort((a, b) => a.index.compareTo(b.index));
+    final ratios =
+        _list(j['allowedAspectRatios'])
+            .map(VideoShape.parse)
+            .map((r) => r == VideoShape.square ? VideoShape.landscape : r)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.index.compareTo(b.index));
     return VideoOptions(
       durations: durations.isEmpty ? [5, 8] : durations,
       aspectRatios: ratios.isEmpty ? [VideoShape.landscape] : ratios,
       used: me?.quotaUsed ?? 0,
-      limit: (me?.quotaLimit ?? 0) > 0 ? me!.quotaLimit : _int(j['defaultQuotaLimit']),
+      limit: (me?.quotaLimit ?? 0) > 0
+          ? me!.quotaLimit
+          : _int(j['defaultQuotaLimit']),
     );
   }
 }
@@ -428,11 +496,11 @@ class Plan {
   final bool isActive;
 
   String get intervalLabel => switch (interval) {
-        'MONTHLY' => 'per month',
-        'YEARLY' => 'per year',
-        'ONE_TIME_TOPUP' => 'one-time top-up',
-        _ => '',
-      };
+    'MONTHLY' => 'per month',
+    'YEARLY' => 'per year',
+    'ONE_TIME_TOPUP' => 'one-time top-up',
+    _ => '',
+  };
 
   factory Plan.fromJson(dynamic json) {
     final j = _map(json);
@@ -450,7 +518,14 @@ class Plan {
 }
 
 class Subscription {
-  Subscription({required this.used, required this.limit, required this.remaining, this.plan, this.status, this.periodEnd});
+  Subscription({
+    required this.used,
+    required this.limit,
+    required this.remaining,
+    this.plan,
+    this.status,
+    this.periodEnd,
+  });
 
   final int used;
   final int limit;
@@ -467,7 +542,9 @@ class Subscription {
       remaining: _int(j['videoQuotaRemaining']),
       plan: j['activePlan'] == null ? null : Plan.fromJson(j['activePlan']),
       status: j['subscriptionStatus'] as String?,
-      periodEnd: j['currentPeriodEnd'] == null ? null : DateTime.tryParse(_str(j['currentPeriodEnd']))?.toLocal(),
+      periodEnd: j['currentPeriodEnd'] == null
+          ? null
+          : DateTime.tryParse(_str(j['currentPeriodEnd']))?.toLocal(),
     );
   }
 }
@@ -505,13 +582,13 @@ class Preferences {
   }
 
   Map<String, dynamic> toJson() => {
-        'favoriteGenres': favoriteGenres,
-        'preferredVisualStyles': visualStyles,
-        if (tone != null && tone!.isNotEmpty) 'preferredNarrativeTone': tone,
-        if (pacing != null && pacing!.isNotEmpty) 'preferredPacing': pacing,
-        if (sceneDurationSec > 0) 'averageSceneDurationSec': sceneDurationSec,
-        if (customDirectives != null) 'customDirectives': customDirectives,
-      };
+    'favoriteGenres': favoriteGenres,
+    'preferredVisualStyles': visualStyles,
+    if (tone != null && tone!.isNotEmpty) 'preferredNarrativeTone': tone,
+    if (pacing != null && pacing!.isNotEmpty) 'preferredPacing': pacing,
+    if (sceneDurationSec > 0) 'averageSceneDurationSec': sceneDurationSec,
+    if (customDirectives != null) 'customDirectives': customDirectives,
+  };
 
   /// Flattens nested lists, trims, drops blanks and duplicates.
   static List<String> _cleanList(dynamic v) {
@@ -521,9 +598,11 @@ class Preferences {
         x.forEach(walk);
       } else if (x != null) {
         final t = x.toString().trim();
-        if (t.isNotEmpty && !out.any((o) => o.toLowerCase() == t.toLowerCase())) out.add(t);
+        if (t.isNotEmpty && !out.any((o) => o.toLowerCase() == t.toLowerCase()))
+          out.add(t);
       }
     }
+
     walk(v);
     return out;
   }
@@ -531,7 +610,11 @@ class Preferences {
 
 /// GET /plans: the plans plus where payments go.
 class PlanCatalog {
-  PlanCatalog({required this.plans, required this.destinationAddress, required this.tokenContractAddress});
+  PlanCatalog({
+    required this.plans,
+    required this.destinationAddress,
+    required this.tokenContractAddress,
+  });
   final List<Plan> plans;
   final String destinationAddress;
   final String tokenContractAddress;
@@ -541,7 +624,9 @@ class PlanCatalog {
   factory PlanCatalog.fromJson(dynamic json) {
     final j = _map(json);
     return PlanCatalog(
-      plans: unwrapList(json, ['plans']).map(Plan.fromJson).where((p) => p.isActive).toList(),
+      plans: unwrapList(json, [
+        'plans',
+      ]).map(Plan.fromJson).where((p) => p.isActive).toList(),
       destinationAddress: _str(j['destinationAddress']),
       tokenContractAddress: _str(j['tokenContractAddress']),
     );
@@ -549,7 +634,12 @@ class PlanCatalog {
 }
 
 class PaymentResult {
-  PaymentResult({required this.planName, required this.amount, required this.newLimit, required this.txHash});
+  PaymentResult({
+    required this.planName,
+    required this.amount,
+    required this.newLimit,
+    required this.txHash,
+  });
   final String planName;
   final String amount;
   final int newLimit;
@@ -567,7 +657,14 @@ class PaymentResult {
 }
 
 class Payment {
-  Payment({required this.id, required this.planName, required this.amount, required this.confirmed, required this.txHash, required this.createdAt});
+  Payment({
+    required this.id,
+    required this.planName,
+    required this.amount,
+    required this.confirmed,
+    required this.txHash,
+    required this.createdAt,
+  });
   final String id;
   final String planName;
   final String amount;
