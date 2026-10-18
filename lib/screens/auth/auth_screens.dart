@@ -40,8 +40,9 @@ class _AuthFrame extends StatelessWidget {
                   const SizedBox(height: 36),
                   Text(
                     title,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -242,8 +243,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _submit,
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wraps onto two lines with large text sizes instead of overflowing.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text("Don't have an account?"),
                     TextButton(
@@ -338,39 +341,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Notice(message: _error!),
                   const SizedBox(height: 16),
                 ],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _firstName,
-                        textCapitalization: TextCapitalization.words,
-                        autofillHints: const [AutofillHints.givenName],
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => (v?.trim() ?? '').isEmpty
-                            ? 'Enter your first name'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'First name',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _lastName,
-                        textCapitalization: TextCapitalization.words,
-                        autofillHints: const [AutofillHints.familyName],
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => (v?.trim() ?? '').isEmpty
-                            ? 'Enter your last name'
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Last name',
-                        ),
-                      ),
-                    ),
-                  ],
+                TextFormField(
+                  controller: _firstName,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.givenName],
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => (v?.trim() ?? '').isEmpty
+                      ? 'Enter your first name'
+                      : null,
+                  decoration: const InputDecoration(labelText: 'First name'),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _lastName,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.familyName],
+                  textInputAction: TextInputAction.next,
+                  validator: (v) =>
+                      (v?.trim() ?? '').isEmpty ? 'Enter your last name' : null,
+                  decoration: const InputDecoration(labelText: 'Last name'),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(

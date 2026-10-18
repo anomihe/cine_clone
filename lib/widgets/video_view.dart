@@ -59,7 +59,8 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
     } catch (_) {
       if (mounted)
         setState(
-          () => _error = 'The video could not be loaded. Check your connection and try again.',
+          () => _error =
+              'The video could not be loaded. Check your connection and try again.',
         );
     }
   }
@@ -141,9 +142,9 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
                             allowScrubbing: true,
                             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                             colors: VideoProgressColors(
-                              playedColor: Theme.of(context)
-                                  .colorScheme
-                                  .primary,
+                              playedColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
                               bufferedColor: Colors.white30,
                               backgroundColor: Colors.white12,
                             ),

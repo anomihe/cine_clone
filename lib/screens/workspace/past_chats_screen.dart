@@ -52,7 +52,8 @@ class _PastChatsScreenState extends State<PastChatsScreen> {
             return const EmptyState(
               icon: Icons.forum_outlined,
               title: 'No chats yet',
-              message: 'Your conversations will appear here so you can pick them up later.',
+              message:
+                  'Your conversations will appear here so you can pick them up later.',
             );
           }
           return RefreshIndicator(
@@ -65,12 +66,12 @@ class _PastChatsScreenState extends State<PastChatsScreen> {
                 final s = sessions[i];
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer,
-                    foregroundColor: Theme.of(context)
-                        .colorScheme
-                        .onPrimaryContainer,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onPrimaryContainer,
                     child: const Icon(Icons.chat_bubble_outline, size: 20),
                   ),
                   title: Text(

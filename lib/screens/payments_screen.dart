@@ -88,8 +88,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
             children: [
               Text(
                 'Buy ${plan.name}',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(

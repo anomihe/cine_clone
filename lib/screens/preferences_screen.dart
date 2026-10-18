@@ -185,7 +185,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   maxLines: 6,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    hintText: 'For example: always end with a hopeful shot, avoid voice-over',
+                    hintText:
+                        'For example: always end with a hopeful shot, avoid voice-over',
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -214,8 +215,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     padding: const EdgeInsets.only(top: 22, bottom: 10),
     child: Text(
       title,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(fontWeight: FontWeight.w700),
+      style: Theme.of(
+        context,
+      ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
     ),
   );
 

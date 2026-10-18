@@ -235,8 +235,9 @@ class AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 24),
               Text(
                 'Plans',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
@@ -248,8 +249,9 @@ class AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 24),
               Text(
                 'Plans',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(

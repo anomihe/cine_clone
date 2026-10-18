@@ -455,8 +455,9 @@ class _ScriptStep extends StatelessWidget {
               TextFormField(
                 key: ValueKey('title-${draft.id}'),
                 initialValue: draft.title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 decoration: const InputDecoration(labelText: 'Title'),
                 onChanged: (v) => ws.edit((s) => s.title = v),
               ),
@@ -698,7 +699,8 @@ class _VideoStep extends StatelessWidget {
       return EmptyState(
         icon: Icons.movie_outlined,
         title: 'No script yet',
-        message: 'Generate and review a script first. Your video settings will appear here.',
+        message:
+            'Generate and review a script first. Your video settings will appear here.',
         action: FilledButton(
           onPressed: () => ws.goTo(WorkspaceStep.idea),
           child: const Text('Go to Idea'),
@@ -762,8 +764,9 @@ class _VideoSettings extends StatelessWidget {
                 else ...[
                   Text(
                     'Shape',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -785,8 +788,9 @@ class _VideoSettings extends StatelessWidget {
                   const SizedBox(height: 22),
                   Text(
                     'Length',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -809,7 +813,8 @@ class _VideoSettings extends StatelessWidget {
                   const Notice(
                     tone: Tone.warning,
                     title: 'Video limit reached',
-                    message: 'You have used all the videos on your plan. Upgrade or top up on the Account tab to keep creating.',
+                    message:
+                        'You have used all the videos on your plan. Upgrade or top up on the Account tab to keep creating.',
                   )
                 else if (ws.submitError != null)
                   Notice(
@@ -935,8 +940,9 @@ class _JobView extends StatelessWidget {
             Expanded(
               child: Text(
                 job.scriptTitle,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             VideoStatusPill(job: job),

@@ -177,9 +177,9 @@ class ChatReply {
 
   factory ChatReply.fromJson(dynamic json) {
     final j = _map(json);
-    final recent = _list(j['recentMessages'])
-        .map(ChatMessage.fromJson)
-        .toList();
+    final recent = _list(
+      j['recentMessages'],
+    ).map(ChatMessage.fromJson).toList();
     final last = recent.reversed
         .where((m) => m.role == 'assistant')
         .firstOrNull;
