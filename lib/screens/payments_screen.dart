@@ -6,22 +6,54 @@ import '../theme.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../api/televoris_api.dart';
+import '../wallet/solana_rpc.dart';
+import '../wallet/solana_tx.dart';
+import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
 
-/// Buying a plan: send SOL to the Televoris wallet, then paste the transaction hash to confirm it.
+/// Buying a plan. The usual way: connect Phantom or Solflare, approve the
+/// transfer there, and the app sends the transaction hash to the backend.
+/// Paying from any other wallet and pasting the hash still works.
 class PaymentSheet extends StatefulWidget {
-  const PaymentSheet({super.key, required this.plan, required this.catalog});
+  const PaymentSheet({
+    super.key,
+    required this.plan,
+    required this.catalog,
+    this.wallet,
+    this.rpc,
+  });
   final Plan plan;
   final PlanCatalog catalog;
+  final WalletLink? wallet;
+  final SolanaRpc? rpc;
 
   @override
   State<PaymentSheet> createState() => _PaymentSheetState();
 }
 
+enum _Stage { idle, connecting, signing, confirming, activating }
+
 class _PaymentSheetState extends State<PaymentSheet> {
   final _hash = TextEditingController();
+  late final WalletLink _wallet = widget.wallet ?? WalletLink();
+  late final SolanaRpc _rpc = widget.rpc ?? SolanaRpc();
+  WalletSession? _session;
+  _Stage _stage = _Stage.idle;
   bool _busy = false;
+  bool _manual = false;
   String? _error;
+
+  /// Set once the wallet has sent the payment, so a failed check can be
+  /// retried without paying twice.
+  String? _sentHash;
+
+  @override
+  void initState() {
+    super.initState();
+    _wallet.savedSession().then((s) {
+      if (mounted && s != null) setState(() => _session = s);
+    });
+  }
 
   @override
   void dispose() {
@@ -40,7 +72,109 @@ class _PaymentSheetState extends State<PaymentSheet> {
     if (text != null && text.isNotEmpty) setState(() => _hash.text = text);
   }
 
-  Future<void> _verify() async {
+  void _set(_Stage stage) {
+    if (mounted) setState(() => _stage = stage);
+  }
+
+  Future<void> _payWith(WalletApp app) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      var session = _session?.app == app ? _session : null;
+      if (session == null) {
+        _set(_Stage.connecting);
+        session = await _wallet.connect(app);
+        if (mounted) setState(() => _session = session);
+      }
+      _set(_Stage.signing);
+      final tx = buildSolTransfer(
+        from: session.address,
+        to: widget.catalog.destinationAddress,
+        lamports: solToLamports(widget.plan.price),
+        recentBlockhash: await _rpc.latestBlockhash(),
+      );
+      String hash;
+      try {
+        hash = await _wallet.signAndSend(session, tx);
+      } on WalletException catch (e) {
+        if (e.cancelled) rethrow;
+        // A saved session the wallet no longer knows: connect again once.
+        await _wallet.forget();
+        _set(_Stage.connecting);
+        session = await _wallet.connect(app);
+        if (mounted) setState(() => _session = session);
+        _set(_Stage.signing);
+        hash = await _wallet.signAndSend(session, tx);
+      }
+      _sentHash = hash;
+      await _confirmAndActivate(hash);
+    } catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _checkAgain() async {
+    final hash = _sentHash;
+    if (hash == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _confirmAndActivate(hash);
+    } catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmAndActivate(String hash) async {
+    final api = context.read<TelevorisApi>();
+    _set(_Stage.confirming);
+    try {
+      await _rpc.waitForFinalized(hash);
+    } on SolanaRpcException {
+      rethrow;
+    } catch (_) {
+      // Can't reach Solana from here; let the backend decide.
+    }
+    _set(_Stage.activating);
+    PaymentResult? res;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        res = await api.verifyPayment(widget.plan.id, hash);
+        break;
+      } on ApiException catch (e) {
+        // The backend may not see a brand new transaction yet.
+        if (e.status == 409 || attempt >= 2) rethrow;
+        await Future.delayed(const Duration(seconds: 4));
+        if (!mounted) return;
+      }
+    }
+    if (mounted) Navigator.of(context).pop(res);
+  }
+
+  void _fail(Object e) {
+    if (!mounted) return;
+    setState(() {
+      _stage = _Stage.idle;
+      _error = switch (e) {
+        ApiException(status: 409) =>
+          'This transaction has already been used for a payment.',
+        WalletException() || SolanaRpcException() => e.toString(),
+        FormatException() =>
+          'This plan\'s price or the payment address looks wrong. Contact support.',
+        _ => errorMessage(e),
+      };
+    });
+  }
+
+  Future<void> _verifyPasted() async {
     final hash = _hash.text.trim();
     if (hash.length < 20) {
       setState(
@@ -59,22 +193,28 @@ class _PaymentSheetState extends State<PaymentSheet> {
       );
       if (mounted) Navigator.of(context).pop(res);
     } catch (e) {
-      if (!mounted) return;
-      setState(
-        () => _error = e is ApiException && e.status == 409
-            ? 'This transaction has already been used for a payment.'
-            : errorMessage(e),
-      );
+      _fail(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  String get _stageLabel => switch (_stage) {
+    _Stage.connecting => 'Approve the connection in your wallet',
+    _Stage.signing => 'Approve the payment in your wallet',
+    _Stage.confirming => 'Waiting for Solana to confirm',
+    _Stage.activating => 'Activating your plan',
+    _Stage.idle => '',
+  };
+
+  static String _short(String a) =>
+      a.length > 12 ? '${a.substring(0, 4)}…${a.substring(a.length - 4)}' : a;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final plan = widget.plan;
-    final address = widget.catalog.destinationAddress;
+    final session = _session;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -98,50 +238,163 @@ class _PaymentSheetState extends State<PaymentSheet> {
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
-              _Step(
-                number: 1,
-                title: 'Send exactly ${plan.price} SOL to this address',
-                child: _CopyBox(
-                  value: address,
-                  onCopy: () => _copy('Address', address),
-                ),
-              ),
-              _Step(
-                number: 2,
-                title: 'Paste the transaction hash from your wallet',
-                child: TextField(
-                  controller: _hash,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: InputDecoration(
-                    hintText: 'Transaction hash',
-                    suffixIcon: IconButton(
-                      tooltip: 'Paste',
-                      icon: const Icon(Icons.content_paste),
-                      onPressed: _paste,
-                    ),
-                  ),
-                ),
-              ),
+              if (_busy && _stage != _Stage.idle) ...[
+                _Progress(label: _stageLabel),
+                const SizedBox(height: 16),
+              ],
               if (_error != null) ...[
                 Notice(message: _error!),
                 const SizedBox(height: 14),
               ],
-              LoadingButton(
-                label: 'Confirm payment',
-                icon: Icons.verified_outlined,
-                loading: _busy,
-                onPressed: _verify,
-              ),
+              if (_sentHash != null && !_busy) ...[
+                LoadingButton(
+                  label: 'Check payment again',
+                  icon: Icons.refresh_rounded,
+                  onPressed: _checkAgain,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Your wallet already sent ${plan.price} SOL, so you won\'t pay twice.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ] else if (!_manual) ...[
+                if (session != null) ...[
+                  LoadingButton(
+                    label: 'Pay ${plan.price} SOL with ${session.app.label}',
+                    icon: Icons.account_balance_wallet_outlined,
+                    loading: _busy,
+                    onPressed: _busy ? null : () => _payWith(session.app),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'From ${_short(session.address)}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                for (final app in WalletApp.values)
+                  if (session?.app != app)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: session == null && app == WalletApp.phantom
+                          ? LoadingButton(
+                              label: 'Pay with ${app.label}',
+                              icon: Icons.account_balance_wallet_outlined,
+                              loading: _busy,
+                              onPressed: _busy ? null : () => _payWith(app),
+                            )
+                          : OutlinedButton.icon(
+                              icon: const Icon(
+                                Icons.account_balance_wallet_outlined,
+                              ),
+                              label: Text('Pay with ${app.label}'),
+                              onPressed: _busy ? null : () => _payWith(app),
+                            ),
+                    ),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _manual = true;
+                          _error = null;
+                        }),
+                  child: const Text('Paid from another wallet? Enter the hash'),
+                ),
+              ] else ...[
+                _Step(
+                  number: 1,
+                  title: 'Send exactly ${plan.price} SOL to this address',
+                  child: _CopyBox(
+                    value: widget.catalog.destinationAddress,
+                    onCopy: () => _copy(
+                      'Address',
+                      widget.catalog.destinationAddress,
+                    ),
+                  ),
+                ),
+                _Step(
+                  number: 2,
+                  title: 'Paste the transaction hash from your wallet',
+                  child: TextField(
+                    controller: _hash,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: InputDecoration(
+                      hintText: 'Transaction hash',
+                      suffixIcon: IconButton(
+                        tooltip: 'Paste',
+                        icon: const Icon(Icons.content_paste),
+                        onPressed: _paste,
+                      ),
+                    ),
+                  ),
+                ),
+                LoadingButton(
+                  label: 'Confirm payment',
+                  icon: Icons.verified_outlined,
+                  loading: _busy,
+                  onPressed: _verifyPasted,
+                ),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _manual = false;
+                          _error = null;
+                        }),
+                  child: const Text('Pay with Phantom or Solflare instead'),
+                ),
+              ],
               const SizedBox(height: 10),
               Text(
-                'Send from a wallet you control. Payments are checked on-chain and cannot be refunded from the app.',
+                'Televoris never asks for your seed phrase. Your wallet signs the payment, and it is checked on-chain. Payments cannot be refunded from the app.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2.4),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

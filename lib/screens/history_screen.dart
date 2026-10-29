@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../api/televoris_api.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/video_view.dart';
 
@@ -66,20 +67,21 @@ class HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('History')),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search scripts',
+                prefixIcon: Icon(Icons.search_rounded),
+                hintText: 'Search scripts and ideas',
               ),
               onChanged: (v) => setState(() => _search = v),
             ),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 for (final (f, label) in const [
@@ -130,7 +132,7 @@ class HistoryScreenState extends State<HistoryScreen> {
                             ],
                           )
                         : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                             itemCount: _visible.length,
                             itemBuilder: (context, i) => _HistoryCard(
                               entry: _visible[i],
@@ -154,6 +156,7 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final s = entry.script;
+    final latest = entry.latestVideo;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
@@ -166,47 +169,98 @@ class _HistoryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _Thumb(job: latest),
+                    const SizedBox(width: 14),
                     Expanded(
-                      child: Text(
-                        s.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (s.idea.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              s.idea,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (latest != null) ...[
+                                VideoStatusPill(job: latest),
+                                const SizedBox(width: 8),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  '${s.scenes.length} scenes · ${relativeTime(s.updatedAt)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    if (entry.latestVideo != null)
-                      VideoStatusPill(job: entry.latestVideo!),
                   ],
                 ),
-                if (s.idea.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    s.idea,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  '${s.scenes.length} scenes · ${entry.videos.length} ${entry.videos.length == 1 ? 'video' : 'videos'} · ${relativeTime(s.updatedAt)}',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
                 if (entry.videos.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  const SizedBox(height: 4),
                   for (final v in entry.videos.take(3)) _VideoRow(job: v),
                 ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A small gradient frame standing in for a thumbnail, shaped like the video.
+class _Thumb extends StatelessWidget {
+  const _Thumb({this.job});
+  final VideoJob? job;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final has = job != null;
+    final done = job?.status == VideoStatus.completed;
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        gradient: has ? scheme.brandGradient : null,
+        color: has ? null : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: has ? null : Border.all(color: scheme.outlineVariant),
+      ),
+      child: Icon(
+        done
+            ? Icons.play_arrow_rounded
+            : has
+            ? Icons.movie_filter_outlined
+            : Icons.description_outlined,
+        color: has ? Colors.white : scheme.onSurfaceVariant,
+        size: done ? 32 : 26,
       ),
     );
   }
@@ -282,10 +336,10 @@ class VideoDetailScreen extends StatelessWidget {
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          LoadingButton(
             onPressed: () => shareVideo(context, job),
-            icon: const Icon(Icons.ios_share),
-            label: const Text('Save or share'),
+            icon: Icons.ios_share,
+            label: 'Save or share',
           ),
         ],
       ),

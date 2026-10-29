@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../api/models.dart';
 import '../../state/workspace_controller.dart';
+import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/video_view.dart';
 import 'past_chats_screen.dart';
@@ -16,9 +17,8 @@ class WorkspaceScreen extends StatelessWidget {
     final ws = context.watch<WorkspaceController>();
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
         title: const Row(
-          children: [LogoTile(size: 30), SizedBox(width: 10), Text('Create')],
+          children: [LogoTile(size: 32), SizedBox(width: 12), Text('Create')],
         ),
         actions: [
           IconButton(
@@ -41,35 +41,8 @@ class WorkspaceScreen extends StatelessWidget {
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<WorkspaceStep>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: WorkspaceStep.idea,
-                    label: Text('Idea'),
-                    icon: Icon(Icons.chat_bubble_outline, size: 18),
-                  ),
-                  ButtonSegment(
-                    value: WorkspaceStep.script,
-                    label: Text('Script'),
-                    icon: Icon(Icons.description_outlined, size: 18),
-                  ),
-                  ButtonSegment(
-                    value: WorkspaceStep.video,
-                    label: Text('Video'),
-                    icon: Icon(Icons.movie_outlined, size: 18),
-                  ),
-                ],
-                selected: {ws.step},
-                onSelectionChanged: (s) => ws.goTo(s.first),
-              ),
-            ),
-          ),
+          preferredSize: const Size.fromHeight(64),
+          child: _StepBar(step: ws.step, onTap: ws.goTo),
         ),
       ),
       body: switch (ws.step) {
@@ -104,6 +77,110 @@ class WorkspaceScreen extends StatelessWidget {
       ),
     );
     if (ok == true) ws.startOver();
+  }
+}
+
+/// Idea → Script → Video, with numbered steps joined by a progress line.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.step, required this.onTap});
+  final WorkspaceStep step;
+  final ValueChanged<WorkspaceStep> onTap;
+
+  static const _labels = ['Idea', 'Script', 'Video'];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final children = <Widget>[];
+    for (final s in WorkspaceStep.values) {
+      final i = s.index;
+      final active = s == step;
+      final done = i < step.index;
+      if (i > 0) {
+        children.add(
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: i <= step.index ? scheme.primary : scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        );
+      }
+      children.add(
+        Semantics(
+          button: true,
+          selected: active,
+          label: _labels[i],
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => onTap(s),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: active || done ? scheme.brandGradient : null,
+                      color: active || done
+                          ? null
+                          : scheme.surfaceContainerHigh,
+                      border: active || done
+                          ? null
+                          : Border.all(color: scheme.outline),
+                    ),
+                    alignment: Alignment.center,
+                    child: done
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          )
+                        : Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: active
+                                  ? Colors.white
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  ExcludeSemantics(
+                    child: Text(
+                      _labels[i],
+                      style: TextStyle(
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Row(children: children),
+    );
   }
 }
 
@@ -173,39 +250,53 @@ class _IdeaStepState extends State<_IdeaStep> {
         Expanded(
           child: ws.messages.isEmpty && !ws.chatPending
               ? ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
                   children: [
-                    const SizedBox(height: 24),
                     Text(
-                      'What do you want to make?',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      'What do you want\nto make today?',
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Text(
                       'Describe an idea and chat it through. When it feels right, generate a scene-by-scene script.',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
+                    const SectionLabel('Try one of these'),
                     for (final s in _starters)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.all(16),
-                          ),
-                          onPressed: () => _send(s),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.auto_awesome,
-                                size: 18,
-                                color: scheme.primary,
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _send(s),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  const IconBadge(
+                                    icon: Icons.auto_awesome,
+                                    size: 38,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      s,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(child: Text(s)),
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -248,10 +339,10 @@ class _IdeaStepState extends State<_IdeaStep> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: FilledButton.icon(
+                          child: LoadingButton(
                             onPressed: () => ws.goTo(WorkspaceStep.script),
-                            icon: const Icon(Icons.description_outlined),
-                            label: const Text('Open script'),
+                            icon: Icons.description_outlined,
+                            label: 'Open script',
                           ),
                         ),
                       ],
@@ -289,34 +380,63 @@ class _Composer extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: scheme.surface,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                minLines: 1,
-                maxLines: 5,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Describe your idea…',
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Describe your idea…',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                  ),
+                  onSubmitted: enabled ? (_) => onSend() : null,
                 ),
-                onSubmitted: enabled ? (_) => onSend() : null,
               ),
-            ),
-            const SizedBox(width: 6),
-            IconButton.filled(
-              tooltip: 'Send',
-              onPressed: enabled ? () => onSend() : null,
-              icon: const Icon(Icons.arrow_upward_rounded),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Opacity(
+                  opacity: enabled ? 1 : 0.5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: scheme.brandGradient,
+                      borderRadius: BorderRadius.circular(Radii.md),
+                    ),
+                    child: IconButton(
+                      tooltip: 'Send',
+                      color: Colors.white,
+                      onPressed: enabled ? () => onSend() : null,
+                      icon: const Icon(Icons.arrow_upward_rounded),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -344,21 +464,24 @@ class _MessageBubble extends StatelessWidget {
                 maxWidth: MediaQuery.of(context).size.width * 0.78,
               ),
               margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: mine ? scheme.primary : scheme.surfaceContainerHigh,
+                gradient: mine ? scheme.brandGradient : null,
+                color: mine ? null : scheme.surfaceContainerHigh,
+                border: mine ? null : Border.all(color: scheme.outlineVariant),
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(mine ? 18 : 4),
-                  bottomRight: Radius.circular(mine ? 4 : 18),
+                  topLeft: const Radius.circular(20),
+                  topRight: const Radius.circular(20),
+                  bottomLeft: Radius.circular(mine ? 20 : 6),
+                  bottomRight: Radius.circular(mine ? 6 : 20),
                 ),
               ),
               child: SelectableText(
                 message.content,
                 style: TextStyle(
-                  color: mine ? scheme.onPrimary : scheme.onSurface,
-                  height: 1.4,
+                  color: mine ? Colors.white : scheme.onSurface,
+                  height: 1.45,
+                  fontSize: 15,
                 ),
               ),
             ),
@@ -413,7 +536,6 @@ class _ScriptStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ws = context.watch<WorkspaceController>();
-    final scheme = Theme.of(context).colorScheme;
 
     if (ws.loadingScript || ws.generating) {
       return Center(
@@ -455,18 +577,33 @@ class _ScriptStep extends StatelessWidget {
               TextFormField(
                 key: ValueKey('title-${draft.id}'),
                 initialValue: draft.title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                decoration: const InputDecoration(labelText: 'Title'),
+                maxLines: null,
+                style: Theme.of(context).textTheme.headlineSmall,
+                decoration: const InputDecoration(
+                  hintText: 'Title',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                ),
                 onChanged: (v) => ws.edit((s) => s.title = v),
               ),
-              const SizedBox(height: 8),
-              Text(
-                '${draft.scenes.length} scenes · about ${draft.totalSeconds}s',
-                style: TextStyle(color: scheme.onSurfaceVariant),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _MetaChip(
+                    icon: Icons.view_agenda_outlined,
+                    label: '${draft.scenes.length} scenes',
+                  ),
+                  _MetaChip(
+                    icon: Icons.timer_outlined,
+                    label: 'about ${draft.totalSeconds}s',
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               for (var i = 0; i < draft.scenes.length; i++)
                 _SceneCard(
                   key: ObjectKey(draft.scenes[i]),
@@ -483,15 +620,49 @@ class _ScriptStep extends StatelessWidget {
           ),
         ),
         _BottomBar(
-          child: FilledButton.icon(
+          child: LoadingButton(
             onPressed: draft.scenes.isEmpty
                 ? null
                 : () => ws.goTo(WorkspaceStep.video),
-            icon: const Icon(Icons.movie_creation_outlined),
-            label: const Text('Continue to video'),
+            icon: Icons.movie_creation_outlined,
+            label: 'Continue to video',
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -558,31 +729,39 @@ class _SceneCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 6, 14),
+          padding: const EdgeInsets.fromLTRB(16, 10, 6, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      gradient: scheme.brandGradient,
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
-                      'Scene ${index + 1}',
-                      style: TextStyle(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                      '${index + 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Scene ${index + 1}',
+                    style: const TextStyle(
+                      fontFamily: Brand.display,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       meta,
@@ -620,9 +799,9 @@ class _SceneCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -733,21 +912,43 @@ class _VideoSettings extends StatelessWidget {
               children: [
                 if (ws.draft != null)
                   Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: Text(
-                        ws.draft!.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text('${ws.draft!.scenes.length} scenes'),
-                      trailing: TextButton(
-                        onPressed: () => ws.goTo(WorkspaceStep.script),
-                        child: const Text('Edit'),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                      child: Row(
+                        children: [
+                          const IconBadge(icon: Icons.description_outlined),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ws.draft!.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                Text(
+                                  '${ws.draft!.scenes.length} scenes',
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => ws.goTo(WorkspaceStep.script),
+                            child: const Text('Edit'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 if (ws.optionsError != null)
                   Notice(
                     message: ws.optionsError!,
@@ -762,44 +963,34 @@ class _VideoSettings extends StatelessWidget {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else ...[
-                  Text(
-                    'Shape',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                  const SectionLabel('Shape'),
+                  Row(
                     children: [
-                      for (final r in o.aspectRatios)
-                        ChoiceChip(
-                          avatar: _RatioGlyph(
+                      for (final r in o.aspectRatios) ...[
+                        if (r != o.aspectRatios.first)
+                          const SizedBox(width: 12),
+                        Expanded(
+                          child: _ShapeCard(
                             ratio: r,
                             selected: ws.aspectRatio == r,
+                            onTap: () => ws.setAspectRatio(r),
                           ),
-                          label: Text('${r.name_} ${r.label}'),
-                          selected: ws.aspectRatio == r,
-                          onSelected: (_) => ws.setAspectRatio(r),
                         ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 22),
-                  Text(
-                    'Length',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
+                  const SectionLabel('Length'),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     children: [
                       for (final d in o.durations)
                         ChoiceChip(
-                          label: Text('${d}s'),
+                          label: SizedBox(
+                            width: 36,
+                            child: Text('${d}s', textAlign: TextAlign.center),
+                          ),
                           selected: ws.duration == d,
                           onSelected: (_) => ws.setDuration(d),
                         ),
@@ -856,28 +1047,80 @@ class _VideoSettings extends StatelessWidget {
   }
 }
 
-class _RatioGlyph extends StatelessWidget {
-  const _RatioGlyph({required this.ratio, required this.selected});
+/// A large selectable card for one video shape, with a drawn frame.
+class _ShapeCard extends StatelessWidget {
+  const _ShapeCard({
+    required this.ratio,
+    required this.selected,
+    required this.onTap,
+  });
   final VideoShape ratio;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
-    final w = ratio.value >= 1 ? 18.0 : 18.0 * ratio.value;
-    final h = ratio.value >= 1 ? 18.0 / ratio.value : 18.0;
-    return SizedBox(
-      width: 18,
-      height: 18,
-      child: Center(
-        child: Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(
-            border: Border.all(color: color, width: 1.6),
-            borderRadius: BorderRadius.circular(3),
+    final scheme = Theme.of(context).colorScheme;
+    final w = ratio.value >= 1 ? 44.0 : 44.0 * ratio.value;
+    final h = ratio.value >= 1 ? 44.0 / ratio.value : 44.0;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: Container(
+                      width: w,
+                      height: h,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  ratio.label,
+                  style: TextStyle(
+                    fontFamily: Brand.display,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  ratio.name_,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -893,29 +1136,43 @@ class _UsageMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Videos used'),
-            const Spacer(),
-            Text(
-              '$used of $limit',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                Text(
+                  'Videos used',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                const Spacer(),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$used',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' of $limit',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            SlimProgress(value: limit == 0 ? 0 : (used / limit).clamp(0, 1)),
           ],
         ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
-            minHeight: 8,
-            backgroundColor: scheme.surfaceContainerHighest,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -1017,10 +1274,10 @@ class _JobView extends StatelessWidget {
         ] else if (job.status == VideoStatus.completed) ...[
           VideoPlayerCard(job: job),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          LoadingButton(
             onPressed: () => shareVideo(context, job),
-            icon: const Icon(Icons.ios_share),
-            label: const Text('Save or share'),
+            icon: Icons.ios_share,
+            label: 'Save or share',
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

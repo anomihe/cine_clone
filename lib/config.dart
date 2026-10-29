@@ -12,6 +12,17 @@ class AppConfig {
     defaultValue: 'https://televoris.com',
   );
 
+  /// Solana network the wallet pays on. Use `devnet` with a devnet RPC to
+  /// test without real SOL.
+  static const solanaCluster = String.fromEnvironment(
+    'SOLANA_CLUSTER',
+    defaultValue: 'mainnet-beta',
+  );
+  static const solanaRpcUrl = String.fromEnvironment(
+    'SOLANA_RPC_URL',
+    defaultValue: 'https://api.mainnet-beta.solana.com',
+  );
+
   static const apiPrefix = '/api/v1';
   static const requestTimeout = Duration(seconds: 60);
   static const videoPollInterval = Duration(seconds: 3);

@@ -110,56 +110,9 @@ class AccountScreenState extends State<AccountScreen> {
       body: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: Space.page,
           children: [
-            if (user != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        child: Text(
-                          user.initials,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 17,
-                              ),
-                            ),
-                            Text(
-                              user.email,
-                              style: TextStyle(color: scheme.onSurfaceVariant),
-                            ),
-                            Text(
-                              'Member since ${formatDate(user.createdAt)}',
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            if (user != null) _ProfileHeader(user: user),
             const SizedBox(height: 16),
             if (_error != null) ...[
               Notice(
@@ -173,16 +126,20 @@ class AccountScreenState extends State<AccountScreen> {
             ],
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Text(
-                          'Your plan',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          'YOUR PLAN',
+                          style: TextStyle(
+                            fontSize: 12,
+                            letterSpacing: 1.1,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                         const Spacer(),
                         if (sub?.status != null)
@@ -194,69 +151,61 @@ class AccountScreenState extends State<AccountScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       sub?.plan?.name ?? 'Free',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     if (sub?.periodEnd != null)
-                      Text(
-                        'Renews or ends ${formatDate(sub!.periodEnd!)}',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'Renews or ends ${formatDate(sub!.periodEnd!)}',
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 20),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text('Videos used'),
-                        const Spacer(),
                         Text(
-                          limit > 0 ? '$used of $limit' : '$used',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          '$used',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4, left: 6),
+                          child: Text(
+                            limit > 0 ? 'of $limit videos used' : 'videos used',
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
-                        minHeight: 8,
-                        backgroundColor: scheme.surfaceContainerHighest,
-                      ),
+                    const SizedBox(height: 12),
+                    SlimProgress(
+                      value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
                     ),
                   ],
                 ),
               ),
             ),
             if (_catalog != null && _catalog!.plans.isEmpty) ...[
-              const SizedBox(height: 24),
-              Text(
-                'Plans',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 28),
+              const SectionLabel('Plans'),
               Text(
                 'No plans are available right now.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ],
             if (_catalog != null && _catalog!.plans.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              Text(
-                'Plans',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 28),
+              const SectionLabel('Plans'),
               Text(
                 _catalog!.canPay
-                    ? 'Pay in SOL from your wallet, then paste the transaction hash to activate the plan.'
+                    ? 'Pay in SOL with Phantom or Solflare. Your plan turns on as soon as the payment is confirmed.'
                     : 'Payments are switched off right now. Please check back later.',
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
@@ -268,39 +217,46 @@ class AccountScreenState extends State<AccountScreen> {
                   onBuy: _catalog!.canPay ? () => _buy(p) : null,
                 ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
+            const SectionLabel('Settings'),
             Card(
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.tune),
-                    title: const Text('Creative preferences'),
-                    subtitle: const Text('Genres, style, tone and pacing'),
-                    trailing: const Icon(Icons.chevron_right),
+                  _SettingsTile(
+                    icon: Icons.tune_rounded,
+                    title: 'Creative preferences',
+                    subtitle: 'Genres, style, tone and pacing',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const PreferencesScreen(),
                       ),
                     ),
                   ),
-                  const Divider(indent: 56),
-                  ListTile(
-                    leading: const Icon(Icons.receipt_long_outlined),
-                    title: const Text('Payment history'),
-                    trailing: const Icon(Icons.chevron_right),
+                  const Divider(indent: 68),
+                  _SettingsTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Payment history',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const PaymentHistoryScreen(),
                       ),
                     ),
                   ),
-                  const Divider(indent: 56),
+                  const Divider(indent: 68),
                   const _ThemeTile(),
-                  const Divider(indent: 56),
-                  ListTile(
-                    leading: const Icon(Icons.tour_outlined),
-                    title: const Text('App walkthrough'),
-                    trailing: const Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            const SectionLabel('More'),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.tour_outlined,
+                    title: 'App walkthrough',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (context) => OnboardingScreen(
@@ -309,20 +265,23 @@ class AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ),
-                  const Divider(indent: 56),
-                  ListTile(
-                    leading: const Icon(Icons.language),
-                    title: const Text('Open televoris.com'),
-                    trailing: const Icon(Icons.open_in_new, size: 20),
+                  const Divider(indent: 68),
+                  _SettingsTile(
+                    icon: Icons.language_rounded,
+                    title: 'Open televoris.com',
+                    trailing: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
                     onTap: () => _openWebsite('/'),
                   ),
-                  const Divider(indent: 56),
-                  ListTile(
-                    leading: Icon(Icons.logout, color: scheme.error),
-                    title: Text(
-                      'Log out',
-                      style: TextStyle(color: scheme.error),
-                    ),
+                  const Divider(indent: 68),
+                  _SettingsTile(
+                    icon: Icons.logout_rounded,
+                    title: 'Log out',
+                    color: scheme.error,
+                    trailing: const SizedBox.shrink(),
                     onTap: _logout,
                   ),
                 ],
@@ -330,7 +289,7 @@ class AccountScreenState extends State<AccountScreen> {
             ),
             const SizedBox(height: 24),
             const Center(
-              child: Opacity(opacity: 0.6, child: Wordmark(height: 20)),
+              child: Opacity(opacity: 0.5, child: Wordmark(height: 18)),
             ),
           ],
         ),
@@ -358,10 +317,10 @@ class _PlanTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: scheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(
             color: current ? scheme.primary : scheme.outlineVariant,
             width: current ? 1.6 : 1,
@@ -428,8 +387,15 @@ class _PlanTile extends StatelessWidget {
                   const SizedBox(height: 8),
                   FilledButton.tonal(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(72, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: const Size(76, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(Radii.sm),
+                      ),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
                     ),
                     onPressed: onBuy,
                     child: Text(current ? 'Renew' : 'Buy'),
@@ -451,18 +417,21 @@ class _ThemeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeController>();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.palette_outlined),
-              SizedBox(width: 16),
-              Text('Appearance'),
+              IconBadge(icon: Icons.palette_outlined, size: 38),
+              SizedBox(width: 14),
+              Text(
+                'Appearance',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<ThemeMode>(
@@ -490,6 +459,120 @@ class _ThemeTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Gradient card with the person's initials, name and email.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.user});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: scheme.brandGradient,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.25),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+            ),
+            child: Text(
+              user.initials,
+              style: const TextStyle(
+                fontFamily: Brand.display,
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: Brand.display,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  user.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Member since ${formatDate(user.createdAt)}',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+    this.color,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Color? color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: IconBadge(icon: icon, size: 38, color: color),
+      title: Text(title, style: color == null ? null : TextStyle(color: color)),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing:
+          trailing ??
+          Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+      onTap: onTap,
     );
   }
 }
