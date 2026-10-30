@@ -10,7 +10,6 @@ import '../config.dart';
 import '../state/auth_controller.dart';
 import '../widgets/common.dart';
 import '../state/theme_controller.dart';
-import 'onboarding_screen.dart';
 import 'payments_screen.dart';
 import 'preferences_screen.dart';
 
@@ -25,6 +24,7 @@ class AccountScreen extends StatefulWidget {
 class AccountScreenState extends State<AccountScreen> {
   Subscription? _sub;
   PlanCatalog? _catalog;
+  String? _plansError;
   String? _error;
 
   @override
@@ -38,18 +38,25 @@ class AccountScreenState extends State<AccountScreen> {
     final auth = context.read<AuthController>();
     setState(() => _error = null);
     try {
+      _loadPlans(api);
       final results = await Future.wait([
         api.mySubscription(),
-        api.plans(),
         auth.refreshUser(),
       ]);
       if (!mounted) return;
-      setState(() {
-        _sub = results[0] as Subscription?;
-        _catalog = results[1] as PlanCatalog;
-      });
+      setState(() => _sub = results[0] as Subscription?);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
+    }
+  }
+
+  Future<void> _loadPlans(TelevorisApi api) async {
+    setState(() => _plansError = null);
+    try {
+      final catalog = await api.plans();
+      if (mounted) setState(() => _catalog = catalog);
+    } catch (e) {
+      if (mounted) setState(() => _plansError = errorMessage(e));
     }
   }
 
@@ -192,6 +199,20 @@ class AccountScreenState extends State<AccountScreen> {
                 ),
               ),
             ),
+            if (_catalog == null) ...[
+              const SizedBox(height: 28),
+              const SectionLabel('Plans'),
+              if (_plansError == null)
+                const Center(child: CircularProgressIndicator())
+              else
+                Notice(
+                  message: 'Could not load plans. $_plansError',
+                  action: TextButton(
+                    onPressed: () => _loadPlans(context.read<TelevorisApi>()),
+                    child: const Text('Try again'),
+                  ),
+                ),
+            ],
             if (_catalog != null && _catalog!.plans.isEmpty) ...[
               const SizedBox(height: 28),
               const SectionLabel('Plans'),
@@ -254,18 +275,6 @@ class AccountScreenState extends State<AccountScreen> {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  _SettingsTile(
-                    icon: Icons.tour_outlined,
-                    title: 'App walkthrough',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => OnboardingScreen(
-                          onDone: () => Navigator.of(context).pop(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Divider(indent: 68),
                   _SettingsTile(
                     icon: Icons.language_rounded,
                     title: 'Open televoris.com',
@@ -439,18 +448,15 @@ class _ThemeTile extends StatelessWidget {
               segments: const [
                 ButtonSegment(
                   value: ThemeMode.system,
-                  label: Text('System'),
-                  icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                  label: Text('System', maxLines: 1, softWrap: false),
                 ),
                 ButtonSegment(
                   value: ThemeMode.light,
-                  label: Text('Light'),
-                  icon: Icon(Icons.light_mode_outlined, size: 18),
+                  label: Text('Light', maxLines: 1, softWrap: false),
                 ),
                 ButtonSegment(
                   value: ThemeMode.dark,
-                  label: Text('Dark'),
-                  icon: Icon(Icons.dark_mode_outlined, size: 18),
+                  label: Text('Dark', maxLines: 1, softWrap: false),
                 ),
               ],
               selected: {theme.mode},
