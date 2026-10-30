@@ -11,6 +11,8 @@ import '../state/auth_controller.dart';
 import '../widgets/common.dart';
 import '../state/theme_controller.dart';
 import 'payments_screen.dart';
+import 'plans_screen.dart';
+import 'wallet_card.dart';
 import 'preferences_screen.dart';
 
 /// Profile, plan and usage, preferences and sign out.
@@ -23,8 +25,6 @@ class AccountScreen extends StatefulWidget {
 
 class AccountScreenState extends State<AccountScreen> {
   Subscription? _sub;
-  PlanCatalog? _catalog;
-  String? _plansError;
   String? _error;
 
   @override
@@ -38,7 +38,6 @@ class AccountScreenState extends State<AccountScreen> {
     final auth = context.read<AuthController>();
     setState(() => _error = null);
     try {
-      _loadPlans(api);
       final results = await Future.wait([
         api.mySubscription(),
         auth.refreshUser(),
@@ -47,16 +46,6 @@ class AccountScreenState extends State<AccountScreen> {
       setState(() => _sub = results[0] as Subscription?);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
-    }
-  }
-
-  Future<void> _loadPlans(TelevorisApi api) async {
-    setState(() => _plansError = null);
-    try {
-      final catalog = await api.plans();
-      if (mounted) setState(() => _catalog = catalog);
-    } catch (e) {
-      if (mounted) setState(() => _plansError = errorMessage(e));
     }
   }
 
@@ -69,19 +58,13 @@ class AccountScreenState extends State<AccountScreen> {
       showMessage(context, 'Could not open ${AppConfig.websiteUrl}.');
   }
 
-  Future<void> _buy(Plan plan) async {
-    final paid = await showModalBottomSheet<PaymentResult>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => PaymentSheet(plan: plan, catalog: _catalog!),
+  Future<void> _openPlans() async {
+    final bought = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PlansScreen(currentPlanId: _sub?.plan?.id),
+      ),
     );
-    if (paid == null || !mounted) return;
-    showMessage(
-      context,
-      '${plan.videoQuota} videos added. ${paid.planName} is active.',
-    );
-    refresh();
+    if (bought == true && mounted) refresh();
   }
 
   Future<void> _logout() async {
@@ -113,7 +96,7 @@ class AccountScreenState extends State<AccountScreen> {
     final limit = sub?.limit ?? user?.quotaLimit ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: const Text('Profile')),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
@@ -179,7 +162,7 @@ class AccountScreenState extends State<AccountScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '$used',
+                          '${limit > 0 && used > limit ? limit : used}',
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         Padding(
@@ -195,49 +178,26 @@ class AccountScreenState extends State<AccountScreen> {
                     SlimProgress(
                       value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
                     ),
+                    if (limit > 0 && used >= limit) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        'You have used all your videos. New videos won\'t start until you get more.',
+                        style: TextStyle(color: scheme.warning, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: LoadingButton(
+                        label: 'View plans',
+                        icon: Icons.workspace_premium_outlined,
+                        onPressed: _openPlans,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            if (_catalog == null) ...[
-              const SizedBox(height: 28),
-              const SectionLabel('Plans'),
-              if (_plansError == null)
-                const Center(child: CircularProgressIndicator())
-              else
-                Notice(
-                  message: 'Could not load plans. $_plansError',
-                  action: TextButton(
-                    onPressed: () => _loadPlans(context.read<TelevorisApi>()),
-                    child: const Text('Try again'),
-                  ),
-                ),
-            ],
-            if (_catalog != null && _catalog!.plans.isEmpty) ...[
-              const SizedBox(height: 28),
-              const SectionLabel('Plans'),
-              Text(
-                'No plans are available right now.',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ],
-            if (_catalog != null && _catalog!.plans.isNotEmpty) ...[
-              const SizedBox(height: 28),
-              const SectionLabel('Plans'),
-              Text(
-                _catalog!.canPay
-                    ? 'Pay in SOL with Phantom or Solflare. Your plan turns on as soon as the payment is confirmed.'
-                    : 'Payments are switched off right now. Please check back later.',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              for (final p in _catalog!.plans)
-                _PlanTile(
-                  plan: p,
-                  current: p.id == sub?.plan?.id,
-                  onBuy: _catalog!.canPay ? () => _buy(p) : null,
-                ),
-            ],
             const SizedBox(height: 28),
             const SectionLabel('Settings'),
             Card(
@@ -254,6 +214,15 @@ class AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ),
+                  const Divider(indent: 68),
+                  _SettingsTile(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Plans',
+                    subtitle: 'Buy or renew a plan',
+                    onTap: _openPlans,
+                  ),
+                  const Divider(indent: 68),
+                  const WalletTile(),
                   const Divider(indent: 68),
                   _SettingsTile(
                     icon: Icons.receipt_long_outlined,
@@ -312,111 +281,6 @@ class AccountScreenState extends State<AccountScreen> {
     'CANCELED' => 'Cancelled',
     _ => s,
   };
-}
-
-class _PlanTile extends StatelessWidget {
-  const _PlanTile({required this.plan, required this.current, this.onBuy});
-  final Plan plan;
-  final bool current;
-  final VoidCallback? onBuy;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(
-            color: current ? scheme.primary : scheme.outlineVariant,
-            width: current ? 1.6 : 1,
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        plan.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      if (current) ...[
-                        const SizedBox(width: 8),
-                        StatusPill(label: 'Current', color: scheme.primary),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${plan.videoQuota} videos${plan.priorityQueue ? ' · priority queue' : ''}',
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                  if (plan.description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      plan.description,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${plan.price} SOL',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  plan.intervalLabel,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-                if (onBuy != null) ...[
-                  const SizedBox(height: 8),
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(76, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(Radii.sm),
-                      ),
-                      textStyle: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    onPressed: onBuy,
-                    child: Text(current ? 'Renew' : 'Buy'),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _ThemeTile extends StatelessWidget {

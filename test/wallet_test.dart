@@ -12,6 +12,8 @@ import 'package:televoris/api/api_client.dart';
 import 'package:televoris/api/models.dart';
 import 'package:televoris/api/televoris_api.dart';
 import 'package:televoris/screens/payments_screen.dart';
+import 'package:televoris/screens/plans_screen.dart';
+import 'package:televoris/screens/wallet_card.dart';
 import 'package:televoris/theme.dart';
 import 'package:televoris/wallet/base58.dart';
 import 'package:televoris/wallet/solana_rpc.dart';
@@ -335,5 +337,92 @@ void main() {
       expect(jsonDecode(sent.single.body)['txHash'], signature);
       expect(results.single, isA<PaymentResult>());
     });
+  });
+
+  testWidgets('Account wallet card connects and disconnects', (tester) async {
+    final phantom = FakePhantom();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(body: WalletCard(wallet: phantom.link())),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('No wallet connected'), findsOneWidget);
+    await tester.tap(find.text('Phantom'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Phantom'), findsOneWidget);
+    expect(find.textContaining('9WzDXw'), findsOneWidget);
+    await tester.tap(find.text('Disconnect'));
+    await tester.pump();
+    expect(find.text('No wallet connected'), findsOneWidget);
+  });
+
+  testWidgets('Profile wallet row shows the saved wallet', (tester) async {
+    final phantom = FakePhantom();
+    final link = phantom.link();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(body: WalletTile(wallet: link)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Not connected'), findsOneWidget);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phantom'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Phantom ·'), findsOneWidget);
+  });
+
+  testWidgets('Plans screen lists plans and Buy opens the wallet sheet', (
+    tester,
+  ) async {
+    final api = TelevorisApi(
+      ApiClient(
+        baseUrl: 'https://api.test',
+        client: MockClient(
+          (req) async => http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'destinationAddress': dest,
+                'tokenContractAddress': '',
+                'plans': [
+                  {'id': 'p1', 'name': 'Starter', 'priceToken': '0.5', 'billingInterval': 'MONTHLY', 'videoQuota': 10},
+                  {'id': 'p2', 'name': 'Pro', 'priceToken': '2', 'billingInterval': 'MONTHLY', 'videoQuota': 60},
+                ],
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      Provider.value(
+        value: api,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: const PlansScreen(currentPlanId: 'p1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Starter'), findsOneWidget);
+    expect(find.text('Pro'), findsOneWidget);
+    expect(find.text('Renew'), findsOneWidget);
+    await tester.tap(find.text('Buy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buy Pro'), findsOneWidget);
+    expect(find.text('Pay with Phantom'), findsOneWidget);
   });
 }

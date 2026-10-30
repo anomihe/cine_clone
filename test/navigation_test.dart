@@ -125,7 +125,7 @@ void main() {
     int tab() =>
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(tab(), 2);
     await pressBack(tester);
