@@ -8,8 +8,6 @@ import '../api/models.dart';
 import '../api/televoris_api.dart';
 import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
-import '../wallet/solana_tx.dart';
-import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
 import '../widgets/word_box_phrase_input.dart';
 
@@ -17,10 +15,9 @@ import '../widgets/word_box_phrase_input.dart';
 // PaymentSheet
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Three-mode payment sheet:
-///  • Key Phrase — primary: enter / use saved phrase, 1-tap sign & verify.
-///  • External Wallet — Phantom or Solflare deep link.
-///  • Manual — send SOL yourself, paste the tx hash.
+/// Two-mode payment sheet:
+///  • Connected Wallet — primary: enter / use saved 12 or 24-word recovery phrase from any wallet, 1-tap sign & verify.
+///  • Any Wallet App — send SOL yourself from any wallet or exchange, paste the tx hash.
 class PaymentSheet extends StatefulWidget {
   const PaymentSheet({
     super.key,
@@ -31,14 +28,14 @@ class PaymentSheet extends StatefulWidget {
   });
   final Plan plan;
   final PlanCatalog catalog;
-  final WalletLink? wallet;
+  final dynamic wallet;
   final SolanaRpc? rpc;
 
   @override
   State<PaymentSheet> createState() => _PaymentSheetState();
 }
 
-enum _Mode { keyPhrase, external, manual }
+enum _Mode { keyPhrase, manual }
 enum _Stage { idle, connecting, signing, confirming, activating }
 
 class _PaymentSheetState extends State<PaymentSheet> {
@@ -66,10 +63,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
   /// SOL balance for the key-phrase wallet address (null = loading).
   double? _kpBalance;
 
-  // ── external-wallet mode
-  late final WalletLink _wallet = widget.wallet ?? WalletLink();
   late final SolanaRpc _rpc = widget.rpc ?? SolanaRpc();
-  WalletSession? _extSession;
 
   @override
   void initState() {
@@ -91,8 +85,6 @@ class _PaymentSheetState extends State<PaymentSheet> {
       });
       _fetchBalance(kp.address);
     }
-    final ext = await _wallet.savedSession();
-    if (mounted && ext != null) setState(() => _extSession = ext);
   }
 
   Future<void> _fetchBalance(String address) async {
@@ -116,7 +108,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
         ApiException(status: 409) =>
           'This transaction has already been used for a payment.',
         FormatException() => e.message,
-        WalletException() || SolanaRpcException() => e.toString(),
+        SolanaRpcException() => e.toString(),
         _ => errorMessage(e),
       };
     });
@@ -180,48 +172,6 @@ class _PaymentSheetState extends State<PaymentSheet> {
                 '${_short(widget.catalog.destinationAddress)} '
                 'then paste the transaction hash in the Manual tab.';
       });
-    }
-  }
-
-  // ── external-wallet flow
-
-  Future<void> _payWith(WalletApp app) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      var session = _extSession?.app == app ? _extSession : null;
-      if (session == null) {
-        _set(_Stage.connecting);
-        session = await _wallet.connect(app);
-        if (mounted) setState(() => _extSession = session);
-      }
-      _set(_Stage.signing);
-      final tx = buildSolTransfer(
-        from: session.address,
-        to: widget.catalog.destinationAddress,
-        lamports: solToLamports(widget.plan.price),
-        recentBlockhash: await _rpc.latestBlockhash(),
-      );
-      String hash;
-      try {
-        hash = await _wallet.signAndSend(session, tx);
-      } on WalletException catch (e) {
-        if (e.cancelled) rethrow;
-        await _wallet.forget();
-        _set(_Stage.connecting);
-        session = await _wallet.connect(app);
-        if (mounted) setState(() => _extSession = session);
-        _set(_Stage.signing);
-        hash = await _wallet.signAndSend(session, tx);
-      }
-      _sentHash = hash;
-      await _confirmAndActivate(hash);
-    } catch (e) {
-      _fail(e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -340,18 +290,13 @@ class _PaymentSheetState extends State<PaymentSheet> {
                 segments: const [
                   ButtonSegment(
                     value: _Mode.keyPhrase,
-                    label: Text('Key Phrase'),
+                    label: Text('Connected Wallet'),
                     icon: Icon(Icons.vpn_key_outlined),
                   ),
                   ButtonSegment(
-                    value: _Mode.external,
-                    label: Text('External'),
-                    icon: Icon(Icons.open_in_new_rounded),
-                  ),
-                  ButtonSegment(
                     value: _Mode.manual,
-                    label: Text('Manual'),
-                    icon: Icon(Icons.edit_outlined),
+                    label: Text('Any Wallet App'),
+                    icon: Icon(Icons.account_balance_wallet_outlined),
                   ),
                 ],
                 selected: {_mode},
@@ -520,46 +465,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
                   ],
                 ]
 
-                // ── External Wallet mode ─────────────────────────────────────
-                else if (_mode == _Mode.external) ...[
-                  if (_extSession != null) ...[
-                    LoadingButton(
-                      label: 'Pay ${plan.price} SOL with ${_extSession!.app.label}',
-                      icon: Icons.account_balance_wallet_outlined,
-                      loading: _busy,
-                      onPressed: _busy ? null : () => _payWith(_extSession!.app),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'From ${_short(_extSession!.address)}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  for (final app in WalletApp.values)
-                    if (_extSession?.app != app)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _extSession == null && app == WalletApp.phantom
-                            ? LoadingButton(
-                                label: 'Pay with ${app.label}',
-                                icon: Icons.account_balance_wallet_outlined,
-                                loading: _busy,
-                                onPressed: _busy ? null : () => _payWith(app),
-                              )
-                            : OutlinedButton.icon(
-                                icon: const Icon(Icons.account_balance_wallet_outlined),
-                                label: Text('Pay with ${app.label}'),
-                                onPressed: _busy ? null : () => _payWith(app),
-                              ),
-                      ),
-                ]
-
-                // ── Manual mode ─────────────────────────────────────────────
+                // ── Direct Transfer from Any Wallet ─────────────────────────
                 else ...[
                   _Step(
                     number: 1,

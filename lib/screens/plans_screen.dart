@@ -97,7 +97,7 @@ class _PlansScreenState extends State<PlansScreen> {
               else ...[
                 Text(
                   catalog.canPay
-                      ? 'Pay in SOL with Phantom or Solflare. Your plan turns on as soon as the payment is confirmed.'
+                      ? 'Pay in SOL with any Solana wallet. Your plan turns on as soon as the payment is confirmed.'
                       : 'Payments are switched off right now. Please check back later.',
                   style: TextStyle(
                     color: scheme.onSurfaceVariant,

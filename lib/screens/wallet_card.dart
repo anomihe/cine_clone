@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
-import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
 import '../widgets/word_box_phrase_input.dart';
 
@@ -16,24 +15,19 @@ String _shortAddr(String a) =>
 // ---------------------------------------------------------------------------
 
 /// Connect a Solana wallet by entering a 12 or 24-word recovery key phrase.
-/// Phantom / Solflare deep-link remain available as secondary options.
 class WalletCard extends StatefulWidget {
   const WalletCard({super.key, this.wallet});
-  final WalletLink? wallet;
+  final dynamic wallet;
 
   @override
   State<WalletCard> createState() => _WalletCardState();
 }
 
 class _WalletCardState extends State<WalletCard> {
-  late final WalletLink _walletLink = widget.wallet ?? WalletLink();
   final _store = KeyPhraseWalletStore();
   final _rpc = SolanaRpc();
   String _enteredPhrase = '';
   final _wordBoxKey = GlobalKey<WordBoxPhraseInputState>();
-
-  /// In-memory session (has signing ability).
-  KeyPhraseWalletSession? _kpSession;
 
   /// Persisted info for display when app restarts (no signing).
   String? _persistedAddress;
@@ -44,10 +38,6 @@ class _WalletCardState extends State<WalletCard> {
 
   bool _busy = false;
   String? _error;
-
-  /// For the "external wallet" section.
-  WalletApp? _connecting;
-  WalletSession? _extSession;
 
   @override
   void initState() {
@@ -68,12 +58,6 @@ class _WalletCardState extends State<WalletCard> {
         _persistedMasked = saved.maskedPhrase;
       });
       _fetchBalance(saved.address);
-    }
-    // Also try to restore a deep-link wallet session.
-    final ext = await _walletLink.savedSession();
-    if (mounted && ext != null && _kpSession == null && _persistedAddress == null) {
-      setState(() => _extSession = ext);
-      _fetchBalance(ext.address);
     }
   }
 
@@ -97,7 +81,6 @@ class _WalletCardState extends State<WalletCard> {
       await _store.save(session);
       if (mounted) {
         setState(() {
-          _kpSession = session;
           _persistedAddress = session.address;
           _persistedMasked = session.maskedPhrase;
           _enteredPhrase = '';
@@ -118,7 +101,6 @@ class _WalletCardState extends State<WalletCard> {
     await _store.clear();
     if (mounted) {
       setState(() {
-        _kpSession = null;
         _persistedAddress = null;
         _persistedMasked = null;
         _balance = null;
@@ -126,36 +108,7 @@ class _WalletCardState extends State<WalletCard> {
     }
   }
 
-  Future<void> _connectExternal(WalletApp app) async {
-    setState(() {
-      _connecting = app;
-      _error = null;
-    });
-    try {
-      final s = await _walletLink.connect(app);
-      if (mounted) {
-        setState(() => _extSession = s);
-        _fetchBalance(s.address);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _connecting = null);
-    }
-  }
-
-  Future<void> _disconnectExternal() async {
-    await _walletLink.forget();
-    if (mounted) {
-      setState(() {
-        _extSession = null;
-        _balance = null;
-      });
-    }
-  }
-
   bool get _isConnected => _persistedAddress != null;
-  bool get _extConnected => _extSession != null;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +132,7 @@ class _WalletCardState extends State<WalletCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _isConnected ? 'Key-phrase Wallet' : 'Connect Wallet',
+                        _isConnected ? 'Connected Solana Wallet' : 'Connect Solana Wallet',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
@@ -189,7 +142,7 @@ class _WalletCardState extends State<WalletCard> {
                       Text(
                         _isConnected
                             ? _shortAddr(_persistedAddress!)
-                            : 'Enter your 12 or 24-word recovery phrase.',
+                            : 'Connect any Solana wallet using your 12 or 24-word recovery phrase.',
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           fontSize: 13,
@@ -264,65 +217,7 @@ class _WalletCardState extends State<WalletCard> {
                       )
                     : const Text('Connect Wallet'),
               ),
-              const SizedBox(height: 20),
-
-              // Divider
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'or connect external wallet',
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              if (_extConnected) ...[
-                Text(
-                  '${_extSession!.app.label}: ${_shortAddr(_extSession!.address)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                _BalanceRow(
-                  balance: _balance,
-                  onRefresh: () => _fetchBalance(_extSession!.address),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _disconnectExternal,
-                  child: const Text('Disconnect external wallet'),
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    for (final app in WalletApp.values) ...[
-                      if (app != WalletApp.values.first) const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _connecting != null
-                              ? null
-                              : () => _connectExternal(app),
-                          child: _connecting == app
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Text(app.label, maxLines: 1),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
+              const SizedBox(height: 10),
             ],
           ],
         ),
@@ -386,14 +281,13 @@ class _BalanceRow extends StatelessWidget {
 /// Settings-list row that shows the connected wallet and opens [WalletScreen].
 class WalletTile extends StatefulWidget {
   const WalletTile({super.key, this.wallet});
-  final WalletLink? wallet;
+  final dynamic wallet;
 
   @override
   State<WalletTile> createState() => _WalletTileState();
 }
 
 class _WalletTileState extends State<WalletTile> {
-  late final WalletLink _walletLink = widget.wallet ?? WalletLink();
   final _store = KeyPhraseWalletStore();
   String? _address;
 
@@ -404,14 +298,8 @@ class _WalletTileState extends State<WalletTile> {
   }
 
   Future<void> _load() async {
-    // Prefer key-phrase wallet; fall back to deep-link wallet.
     final kp = await _store.load();
-    if (kp != null) {
-      if (mounted) setState(() => _address = kp.address);
-      return;
-    }
-    final ext = await _walletLink.savedSession();
-    if (mounted) setState(() => _address = ext?.address);
+    if (mounted) setState(() => _address = kp?.address);
   }
 
   @override
@@ -449,7 +337,7 @@ class _WalletTileState extends State<WalletTile> {
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key, this.wallet});
-  final WalletLink? wallet;
+  final dynamic wallet;
 
   @override
   Widget build(BuildContext context) {
@@ -462,10 +350,9 @@ class WalletScreen extends StatelessWidget {
           WalletCard(wallet: wallet),
           const SizedBox(height: 16),
           Text(
-            'Enter your 12 or 24-word recovery phrase to connect your wallet. '
-            'The phrase is used locally to sign transactions and is never sent '
-            'to any server. Alternatively, connect Phantom or Solflare via '
-            'deep link for the same privacy guarantees.',
+            'Enter your 12 or 24-word recovery phrase to connect any Solana wallet. '
+            'Your recovery phrase is processed locally on your device to sign '
+            'transactions securely and is never transmitted to any server.',
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
           ),
         ],

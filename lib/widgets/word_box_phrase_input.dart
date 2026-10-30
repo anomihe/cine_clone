@@ -170,7 +170,7 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
           children: [
             // 12 Words chip
             FilterChip(
-              label: const Text('12 Words (Phantom)', style: TextStyle(fontSize: 12)),
+              label: const Text('12 Words', style: TextStyle(fontSize: 12)),
               selected: _wordCount == 12,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -219,13 +219,18 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Enter each word in its box:',
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
+            Expanded(
+              child: Text(
+                'Enter recovery phrase from any wallet:',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               '$filledWordCount / $_wordCount words',
               style: TextStyle(
