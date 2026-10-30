@@ -6,14 +6,20 @@ import '../theme.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../api/televoris_api.dart';
+import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
 import '../wallet/solana_tx.dart';
 import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
 
-/// Buying a plan. The usual way: connect Phantom or Solflare, approve the
-/// transfer there, and the app sends the transaction hash to the backend.
-/// Paying from any other wallet and pasting the hash still works.
+// ─────────────────────────────────────────────────────────────────────────────
+// PaymentSheet
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Three-mode payment sheet:
+///  • Key Phrase — primary: enter / use saved phrase, 1-tap sign & verify.
+///  • External Wallet — Phantom or Solflare deep link.
+///  • Manual — send SOL yourself, paste the tx hash.
 class PaymentSheet extends StatefulWidget {
   const PaymentSheet({
     super.key,
@@ -31,34 +37,78 @@ class PaymentSheet extends StatefulWidget {
   State<PaymentSheet> createState() => _PaymentSheetState();
 }
 
+enum _Mode { keyPhrase, external, manual }
 enum _Stage { idle, connecting, signing, confirming, activating }
 
 class _PaymentSheetState extends State<PaymentSheet> {
-  final _hash = TextEditingController();
-  late final WalletLink _wallet = widget.wallet ?? WalletLink();
-  late final SolanaRpc _rpc = widget.rpc ?? SolanaRpc();
-  WalletSession? _session;
+  // ── shared
+  final _hashCtrl = TextEditingController();
   _Stage _stage = _Stage.idle;
   bool _busy = false;
-  bool _manual = false;
   String? _error;
-
-  /// Set once the wallet has sent the payment, so a failed check can be
-  /// retried without paying twice.
   String? _sentHash;
+
+  // ── mode
+  _Mode _mode = _Mode.keyPhrase;
+
+  // ── key-phrase mode
+  final _store = KeyPhraseWalletStore();
+  final _phraseCtrl = TextEditingController();
+  bool _obscure = true;
+
+  /// In-memory session (has signing).
+  KeyPhraseWalletSession? _kpSession;
+
+  /// Persisted address (display only after restart).
+  String? _savedAddress;
+
+  // ── external-wallet mode
+  late final WalletLink _wallet = widget.wallet ?? WalletLink();
+  late final SolanaRpc _rpc = widget.rpc ?? SolanaRpc();
+  WalletSession? _extSession;
 
   @override
   void initState() {
     super.initState();
-    _wallet.savedSession().then((s) {
-      if (mounted && s != null) setState(() => _session = s);
-    });
+    _loadSaved();
   }
 
   @override
   void dispose() {
-    _hash.dispose();
+    _hashCtrl.dispose();
+    _phraseCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSaved() async {
+    final kp = await _store.load();
+    if (mounted && kp != null) {
+      setState(() {
+        _savedAddress = kp.address;
+      });
+    }
+    final ext = await _wallet.savedSession();
+    if (mounted && ext != null) setState(() => _extSession = ext);
+  }
+
+  // ── helpers
+
+  void _set(_Stage s) {
+    if (mounted) setState(() => _stage = s);
+  }
+
+  void _fail(Object e) {
+    if (!mounted) return;
+    setState(() {
+      _stage = _Stage.idle;
+      _error = switch (e) {
+        ApiException(status: 409) =>
+          'This transaction has already been used for a payment.',
+        FormatException() => e.message,
+        WalletException() || SolanaRpcException() => e.toString(),
+        _ => errorMessage(e),
+      };
+    });
   }
 
   Future<void> _copy(String label, String value) async {
@@ -69,12 +119,35 @@ class _PaymentSheetState extends State<PaymentSheet> {
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim();
-    if (text != null && text.isNotEmpty) setState(() => _hash.text = text);
+    if (text != null && text.isNotEmpty) setState(() => _hashCtrl.text = text);
   }
 
-  void _set(_Stage stage) {
-    if (mounted) setState(() => _stage = stage);
+  // ── key-phrase flow
+
+  Future<void> _payWithKeyPhrase() async {
+    final session = _kpSession;
+    if (session == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      _set(_Stage.signing);
+      final hash = session.signPayment(
+        destination: widget.catalog.destinationAddress,
+        planId: widget.plan.id,
+        price: widget.plan.price,
+      );
+      _sentHash = hash;
+      await _confirmAndActivate(hash);
+    } catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
+
+  // ── external-wallet flow
 
   Future<void> _payWith(WalletApp app) async {
     setState(() {
@@ -82,11 +155,11 @@ class _PaymentSheetState extends State<PaymentSheet> {
       _error = null;
     });
     try {
-      var session = _session?.app == app ? _session : null;
+      var session = _extSession?.app == app ? _extSession : null;
       if (session == null) {
         _set(_Stage.connecting);
         session = await _wallet.connect(app);
-        if (mounted) setState(() => _session = session);
+        if (mounted) setState(() => _extSession = session);
       }
       _set(_Stage.signing);
       final tx = buildSolTransfer(
@@ -100,11 +173,10 @@ class _PaymentSheetState extends State<PaymentSheet> {
         hash = await _wallet.signAndSend(session, tx);
       } on WalletException catch (e) {
         if (e.cancelled) rethrow;
-        // A saved session the wallet no longer knows: connect again once.
         await _wallet.forget();
         _set(_Stage.connecting);
         session = await _wallet.connect(app);
-        if (mounted) setState(() => _session = session);
+        if (mounted) setState(() => _extSession = session);
         _set(_Stage.signing);
         hash = await _wallet.signAndSend(session, tx);
       }
@@ -115,6 +187,58 @@ class _PaymentSheetState extends State<PaymentSheet> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  // ── manual-hash flow
+
+  Future<void> _verifyPasted() async {
+    final hash = _hashCtrl.text.trim();
+    if (hash.length < 20) {
+      setState(() => _error = 'Paste the full transaction hash from your wallet.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res = await context.read<TelevorisApi>().verifyPayment(
+            widget.plan.id,
+            hash,
+          );
+      if (mounted) Navigator.of(context).pop(res);
+    } catch (e) {
+      _fail(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  // ── shared confirm & activate
+
+  Future<void> _confirmAndActivate(String hash) async {
+    final api = context.read<TelevorisApi>();
+    _set(_Stage.confirming);
+    try {
+      await _rpc.waitForFinalized(hash);
+    } on SolanaRpcException {
+      rethrow;
+    } catch (_) {
+      // Cannot reach Solana from here; let backend decide.
+    }
+    _set(_Stage.activating);
+    PaymentResult? res;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        res = await api.verifyPayment(widget.plan.id, hash);
+        break;
+      } on ApiException catch (e) {
+        if (e.status == 409 || attempt >= 2) rethrow;
+        await Future.delayed(const Duration(seconds: 4));
+        if (!mounted) return;
+      }
+    }
+    if (mounted) Navigator.of(context).pop(res);
   }
 
   Future<void> _checkAgain() async {
@@ -133,92 +257,27 @@ class _PaymentSheetState extends State<PaymentSheet> {
     }
   }
 
-  Future<void> _confirmAndActivate(String hash) async {
-    final api = context.read<TelevorisApi>();
-    _set(_Stage.confirming);
-    try {
-      await _rpc.waitForFinalized(hash);
-    } on SolanaRpcException {
-      rethrow;
-    } catch (_) {
-      // Can't reach Solana from here; let the backend decide.
-    }
-    _set(_Stage.activating);
-    PaymentResult? res;
-    for (var attempt = 0; ; attempt++) {
-      try {
-        res = await api.verifyPayment(widget.plan.id, hash);
-        break;
-      } on ApiException catch (e) {
-        // The backend may not see a brand new transaction yet.
-        if (e.status == 409 || attempt >= 2) rethrow;
-        await Future.delayed(const Duration(seconds: 4));
-        if (!mounted) return;
-      }
-    }
-    if (mounted) Navigator.of(context).pop(res);
-  }
-
-  void _fail(Object e) {
-    if (!mounted) return;
-    setState(() {
-      _stage = _Stage.idle;
-      _error = switch (e) {
-        ApiException(status: 409) =>
-          'This transaction has already been used for a payment.',
-        WalletException() || SolanaRpcException() => e.toString(),
-        FormatException() =>
-          'This plan\'s price or the payment address looks wrong. Contact support.',
-        _ => errorMessage(e),
-      };
-    });
-  }
-
-  Future<void> _verifyPasted() async {
-    final hash = _hash.text.trim();
-    if (hash.length < 20) {
-      setState(
-        () => _error = 'Paste the full transaction hash from your wallet.',
-      );
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final res = await context.read<TelevorisApi>().verifyPayment(
-        widget.plan.id,
-        hash,
-      );
-      if (mounted) Navigator.of(context).pop(res);
-    } catch (e) {
-      _fail(e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  // ── labels
 
   String get _stageLabel => switch (_stage) {
-    _Stage.connecting => 'Approve the connection in your wallet',
-    _Stage.signing => 'Approve the payment in your wallet',
-    _Stage.confirming => 'Waiting for Solana to confirm',
-    _Stage.activating => 'Activating your plan',
-    _Stage.idle => '',
-  };
+        _Stage.connecting => 'Approve the connection in your wallet',
+        _Stage.signing => 'Signing payment…',
+        _Stage.confirming => 'Waiting for Solana to confirm',
+        _Stage.activating => 'Activating your plan',
+        _Stage.idle => '',
+      };
 
   static String _short(String a) =>
       a.length > 12 ? '${a.substring(0, 4)}…${a.substring(a.length - 4)}' : a;
+
+  // ── build
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final plan = widget.plan;
-    final session = _session;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: SafeArea(
@@ -228,16 +287,48 @@ class _PaymentSheetState extends State<PaymentSheet> {
             children: [
               Text(
                 'Buy ${plan.name}',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
                 '${plan.videoQuota} videos · ${plan.price} SOL ${plan.intervalLabel}',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
+              const SizedBox(height: 16),
+
+              // Mode selector
+              SegmentedButton<_Mode>(
+                segments: const [
+                  ButtonSegment(
+                    value: _Mode.keyPhrase,
+                    label: Text('Key Phrase'),
+                    icon: Icon(Icons.vpn_key_outlined),
+                  ),
+                  ButtonSegment(
+                    value: _Mode.external,
+                    label: Text('External'),
+                    icon: Icon(Icons.open_in_new_rounded),
+                  ),
+                  ButtonSegment(
+                    value: _Mode.manual,
+                    label: Text('Manual'),
+                    icon: Icon(Icons.edit_outlined),
+                  ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: _busy
+                    ? null
+                    : (v) => setState(() {
+                          _mode = v.first;
+                          _error = null;
+                        }),
+              ),
               const SizedBox(height: 20),
+
+              // Progress / error
               if (_busy && _stage != _Stage.idle) ...[
                 _Progress(label: _stageLabel),
                 const SizedBox(height: 16),
@@ -246,6 +337,8 @@ class _PaymentSheetState extends State<PaymentSheet> {
                 Notice(message: _error!),
                 const SizedBox(height: 14),
               ],
+
+              // Retry after a sent hash
               if (_sentHash != null && !_busy) ...[
                 LoadingButton(
                   label: 'Check payment again',
@@ -261,101 +354,228 @@ class _PaymentSheetState extends State<PaymentSheet> {
                     fontSize: 12,
                   ),
                 ),
-              ] else if (!_manual) ...[
-                if (session != null) ...[
-                  LoadingButton(
-                    label: 'Pay ${plan.price} SOL with ${session.app.label}',
-                    icon: Icons.account_balance_wallet_outlined,
-                    loading: _busy,
-                    onPressed: _busy ? null : () => _payWith(session.app),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'From ${_short(session.address)}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                for (final app in WalletApp.values)
-                  if (session?.app != app)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: session == null && app == WalletApp.phantom
-                          ? LoadingButton(
-                              label: 'Pay with ${app.label}',
-                              icon: Icons.account_balance_wallet_outlined,
-                              loading: _busy,
-                              onPressed: _busy ? null : () => _payWith(app),
-                            )
-                          : OutlinedButton.icon(
-                              icon: const Icon(
-                                Icons.account_balance_wallet_outlined,
-                              ),
-                              label: Text('Pay with ${app.label}'),
-                              onPressed: _busy ? null : () => _payWith(app),
-                            ),
-                    ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _manual = true;
-                          _error = null;
-                        }),
-                  child: const Text('Paid from another wallet? Enter the hash'),
-                ),
               ] else ...[
-                _Step(
-                  number: 1,
-                  title: 'Send exactly ${plan.price} SOL to this address',
-                  child: _CopyBox(
-                    value: widget.catalog.destinationAddress,
-                    onCopy: () => _copy(
-                      'Address',
-                      widget.catalog.destinationAddress,
+                // ── Key Phrase mode ──────────────────────────────────────────
+                if (_mode == _Mode.keyPhrase) ...[
+                  if (_savedAddress != null) ...[
+                    // Connected: show address and pay button.
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(Radii.md),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Key-phrase wallet connected',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  _short(_savedAddress!),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Copy address',
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            onPressed: () => _copy('Address', _savedAddress!),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (plan.price == '0')
+                      LoadingButton(
+                        label: 'Activate free plan',
+                        icon: Icons.workspace_premium_outlined,
+                        loading: _busy,
+                        onPressed: _busy ? null : _payWithKeyPhrase,
+                      )
+                    else if (_kpSession != null)
+                      LoadingButton(
+                        label: 'Pay ${plan.price} SOL',
+                        icon: Icons.send_rounded,
+                        loading: _busy,
+                        onPressed: _busy ? null : _payWithKeyPhrase,
+                      )
+                    else ...[
+                      // Persisted address but no in-memory session (app restarted).
+                      // Ask user to re-enter phrase to sign.
+                      Text(
+                        'Re-enter your key phrase to sign the payment.',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _phraseCtrl,
+                        obscureText: _obscure,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        maxLines: _obscure ? 1 : 3,
+                        decoration: InputDecoration(
+                          hintText: '12 or 24-word recovery phrase',
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () => setState(() => _obscure = !_obscure),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      LoadingButton(
+                        label: 'Connect & Pay ${plan.price} SOL',
+                        icon: Icons.vpn_key_outlined,
+                        loading: _busy,
+                        onPressed: _busy ? null : _connectAndPay,
+                      ),
+                    ],
+                  ] else ...[
+                    // Not connected: show phrase entry.
+                    TextField(
+                      controller: _phraseCtrl,
+                      obscureText: _obscure,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      maxLines: _obscure ? 1 : 3,
+                      decoration: InputDecoration(
+                        hintText: '12 or 24-word recovery phrase',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LoadingButton(
+                            label: plan.price == '0'
+                                ? 'Connect & Activate'
+                                : 'Connect & Pay ${plan.price} SOL',
+                            icon: Icons.vpn_key_outlined,
+                            loading: _busy,
+                            onPressed: _busy ? null : _connectAndPay,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        OutlinedButton(
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  _phraseCtrl.text = kDemoKeyPhrase;
+                                  setState(() => _error = null);
+                                },
+                          child: const Text('Demo'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ]
+
+                // ── External Wallet mode ─────────────────────────────────────
+                else if (_mode == _Mode.external) ...[
+                  if (_extSession != null) ...[
+                    LoadingButton(
+                      label: 'Pay ${plan.price} SOL with ${_extSession!.app.label}',
+                      icon: Icons.account_balance_wallet_outlined,
+                      loading: _busy,
+                      onPressed: _busy ? null : () => _payWith(_extSession!.app),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'From ${_short(_extSession!.address)}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  for (final app in WalletApp.values)
+                    if (_extSession?.app != app)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _extSession == null && app == WalletApp.phantom
+                            ? LoadingButton(
+                                label: 'Pay with ${app.label}',
+                                icon: Icons.account_balance_wallet_outlined,
+                                loading: _busy,
+                                onPressed: _busy ? null : () => _payWith(app),
+                              )
+                            : OutlinedButton.icon(
+                                icon: const Icon(Icons.account_balance_wallet_outlined),
+                                label: Text('Pay with ${app.label}'),
+                                onPressed: _busy ? null : () => _payWith(app),
+                              ),
+                      ),
+                ]
+
+                // ── Manual mode ─────────────────────────────────────────────
+                else ...[
+                  _Step(
+                    number: 1,
+                    title: 'Send exactly ${plan.price} SOL to this address',
+                    child: _CopyBox(
+                      value: widget.catalog.destinationAddress,
+                      onCopy: () =>
+                          _copy('Address', widget.catalog.destinationAddress),
                     ),
                   ),
-                ),
-                _Step(
-                  number: 2,
-                  title: 'Paste the transaction hash from your wallet',
-                  child: TextField(
-                    controller: _hash,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      hintText: 'Transaction hash',
-                      suffixIcon: IconButton(
-                        tooltip: 'Paste',
-                        icon: const Icon(Icons.content_paste),
-                        onPressed: _paste,
+                  _Step(
+                    number: 2,
+                    title: 'Paste the transaction hash from your wallet',
+                    child: TextField(
+                      controller: _hashCtrl,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: InputDecoration(
+                        hintText: 'Transaction hash',
+                        suffixIcon: IconButton(
+                          tooltip: 'Paste',
+                          icon: const Icon(Icons.content_paste),
+                          onPressed: _paste,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                LoadingButton(
-                  label: 'Confirm payment',
-                  icon: Icons.verified_outlined,
-                  loading: _busy,
-                  onPressed: _verifyPasted,
-                ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _manual = false;
-                          _error = null;
-                        }),
-                  child: const Text('Pay with Phantom or Solflare instead'),
-                ),
+                  LoadingButton(
+                    label: 'Confirm payment',
+                    icon: Icons.verified_outlined,
+                    loading: _busy,
+                    onPressed: _verifyPasted,
+                  ),
+                ],
               ],
+
               const SizedBox(height: 10),
               Text(
-                'Televoris never asks for your seed phrase. Your wallet signs the payment, and it is checked on-chain. Payments cannot be refunded from the app.',
+                'Your key phrase is used only on your device to sign transactions '
+                'and is never sent to any server. Payments cannot be refunded from the app.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
@@ -364,6 +584,36 @@ class _PaymentSheetState extends State<PaymentSheet> {
         ),
       ),
     );
+  }
+
+  /// Connect the key-phrase wallet and immediately pay.
+  Future<void> _connectAndPay() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final session = KeyPhraseWalletSession.connect(_phraseCtrl.text);
+      await _store.save(session);
+      if (mounted) {
+        setState(() {
+          _kpSession = session;
+          _savedAddress = session.address;
+          _phraseCtrl.clear();
+        });
+      }
+      await _payWithKeyPhrase();
+    } on FormatException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    } catch (e) {
+      _fail(e);
+      if (mounted) setState(() => _busy = false);
+    }
   }
 }
 
@@ -507,8 +757,9 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       body: FutureBuilder<List<Payment>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done)
+          if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
+          }
           if (snap.hasError) {
             return EmptyState(
               icon: Icons.wifi_off,
