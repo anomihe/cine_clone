@@ -179,24 +179,25 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Connect Solana Wallet'), findsOneWidget);
+    expect(find.text('Connect Wallet'), findsWidgets);
 
     final textFields = find.byType(TextField);
     await tester.enterText(textFields.first, testPhrase);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Connect Wallet'));
-    await tester.tap(find.text('Connect Wallet'));
+    // tap the FilledButton (the last 'Connect Wallet' in the tree)
+    await tester.ensureVisible(find.text('Connect Wallet').last);
+    await tester.tap(find.text('Connect Wallet').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Connected Solana Wallet'), findsOneWidget);
+    expect(find.text('Connected Wallet'), findsOneWidget);
     expect(find.text('Disconnect wallet'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Disconnect wallet'));
     await tester.tap(find.text('Disconnect wallet'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Connect Solana Wallet'), findsOneWidget);
+    expect(find.text('Connect Wallet'), findsWidgets);
   });
 
   testWidgets('Plans screen lists plans and Buy opens the wallet sheet', (tester) async {

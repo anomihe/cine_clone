@@ -14,7 +14,7 @@ String _shortAddr(String a) =>
 // Key-phrase wallet card
 // ---------------------------------------------------------------------------
 
-/// Connect a Solana wallet by entering a 12 or 24-word recovery key phrase.
+/// Connect any wallet by entering its 12 or 24-word recovery phrase.
 class WalletCard extends StatefulWidget {
   const WalletCard({super.key, this.wallet});
   final dynamic wallet;
@@ -132,7 +132,7 @@ class _WalletCardState extends State<WalletCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _isConnected ? 'Connected Solana Wallet' : 'Connect Solana Wallet',
+                        _isConnected ? 'Connected Wallet' : 'Connect Wallet',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
@@ -142,7 +142,7 @@ class _WalletCardState extends State<WalletCard> {
                       Text(
                         _isConnected
                             ? _shortAddr(_persistedAddress!)
-                            : 'Connect any Solana wallet using your 12 or 24-word recovery phrase.',
+                            : 'Enter your 12 or 24-word recovery phrase.',
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           fontSize: 13,
@@ -204,6 +204,13 @@ class _WalletCardState extends State<WalletCard> {
                 }),
               ),
               const SizedBox(height: 14),
+              // Security note — shown inside the card, above the button
+              Text(
+                'Your recovery phrase is processed locally on your device to sign '
+                'transactions securely and is never transmitted to any server.',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed: _busy ? null : _connect,
                 child: _busy
@@ -341,21 +348,15 @@ class WalletScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Wallet')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          WalletCard(wallet: wallet),
-          const SizedBox(height: 16),
-          Text(
-            'Enter your 12 or 24-word recovery phrase to connect any Solana wallet. '
-            'Your recovery phrase is processed locally on your device to sign '
-            'transactions securely and is never transmitted to any server.',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-          ),
-        ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
+            WalletCard(wallet: wallet),
+          ],
+        ),
       ),
     );
   }
