@@ -256,6 +256,28 @@ class AccountScreenState extends State<AccountScreen> {
                   ),
                   const Divider(indent: 68),
                   _SettingsTile(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy Policy',
+                    trailing: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    onTap: () => _openWebsite('/privacy'),
+                  ),
+                  const Divider(indent: 68),
+                  _SettingsTile(
+                    icon: Icons.description_outlined,
+                    title: 'Terms of Service',
+                    trailing: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    onTap: () => _openWebsite('/terms'),
+                  ),
+                  const Divider(indent: 68),
+                  _SettingsTile(
                     icon: Icons.logout_rounded,
                     title: 'Log out',
                     color: scheme.error,

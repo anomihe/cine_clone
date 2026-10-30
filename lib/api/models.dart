@@ -622,37 +622,6 @@ class PlanCatalog {
 
   bool get canPay => destinationAddress.trim().isNotEmpty;
 
-  /// Fallback plans shown when the API returns an empty list.
-  static final _fallbackPlans = [
-    Plan(
-      id: 'starter_trial',
-      name: 'Starter Trial',
-      description: 'Try Televoris free with 10 videos.',
-      price: '0',
-      interval: 'ONE_TIME_TOPUP',
-      videoQuota: 10,
-      priorityQueue: false,
-    ),
-    Plan(
-      id: 'creator_pro',
-      name: 'Creator Pro',
-      description: '50 videos per month for growing creators.',
-      price: '0.25',
-      interval: 'MONTHLY',
-      videoQuota: 50,
-      priorityQueue: false,
-    ),
-    Plan(
-      id: 'studio_enterprise',
-      name: 'Studio Enterprise',
-      description: '150 videos per month with priority queue.',
-      price: '0.75',
-      interval: 'MONTHLY',
-      videoQuota: 150,
-      priorityQueue: true,
-    ),
-  ];
-
   factory PlanCatalog.fromJson(dynamic json) {
     final j = _map(json);
     final parsed = unwrapList(json, [
@@ -660,7 +629,7 @@ class PlanCatalog {
     ]).map(Plan.fromJson).where((p) => p.isActive).toList();
     final destAddr = _str(j['destinationAddress']);
     return PlanCatalog(
-      plans: parsed.isEmpty ? _fallbackPlans : parsed,
+      plans: parsed,
       destinationAddress: destAddr.isNotEmpty
           ? destAddr
           : '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',

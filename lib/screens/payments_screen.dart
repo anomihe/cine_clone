@@ -11,6 +11,7 @@ import '../wallet/solana_rpc.dart';
 import '../wallet/solana_tx.dart';
 import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
+import '../widgets/word_box_phrase_input.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PaymentSheet
@@ -53,8 +54,8 @@ class _PaymentSheetState extends State<PaymentSheet> {
 
   // ── key-phrase mode
   final _store = KeyPhraseWalletStore();
-  final _phraseCtrl = TextEditingController();
-  bool _obscure = true;
+  String _enteredPhrase = '';
+  final _wordBoxKey = GlobalKey<WordBoxPhraseInputState>();
 
   /// In-memory session (has signing).
   KeyPhraseWalletSession? _kpSession;
@@ -79,7 +80,6 @@ class _PaymentSheetState extends State<PaymentSheet> {
   @override
   void dispose() {
     _hashCtrl.dispose();
-    _phraseCtrl.dispose();
     super.dispose();
   }
 
@@ -484,25 +484,14 @@ class _PaymentSheetState extends State<PaymentSheet> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      TextField(
-                        controller: _phraseCtrl,
-                        obscureText: _obscure,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        maxLines: _obscure ? 1 : 3,
-                        decoration: InputDecoration(
-                          hintText: '12 or 24-word recovery phrase',
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () => setState(() => _obscure = !_obscure),
-                          ),
-                        ),
+                      WordBoxPhraseInput(
+                        key: _wordBoxKey,
+                        onChanged: (p) => setState(() {
+                          _enteredPhrase = p;
+                          if (_error != null) _error = null;
+                        }),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       LoadingButton(
                         label: 'Connect & Pay ${plan.price} SOL',
                         icon: Icons.vpn_key_outlined,
@@ -512,48 +501,21 @@ class _PaymentSheetState extends State<PaymentSheet> {
                     ],
                   ] else ...[
                     // Not connected: show phrase entry.
-                    TextField(
-                      controller: _phraseCtrl,
-                      obscureText: _obscure,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      maxLines: _obscure ? 1 : 3,
-                      decoration: InputDecoration(
-                        hintText: '12 or 24-word recovery phrase',
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                        ),
-                      ),
+                    WordBoxPhraseInput(
+                      key: _wordBoxKey,
+                      onChanged: (p) => setState(() {
+                        _enteredPhrase = p;
+                        if (_error != null) _error = null;
+                      }),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LoadingButton(
-                            label: plan.price == '0'
-                                ? 'Connect & Activate'
-                                : 'Connect & Pay ${plan.price} SOL',
-                            icon: Icons.vpn_key_outlined,
-                            loading: _busy,
-                            onPressed: _busy ? null : _connectAndPay,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton(
-                          onPressed: _busy
-                              ? null
-                              : () {
-                                  _phraseCtrl.text = kDemoKeyPhrase;
-                                  setState(() => _error = null);
-                                },
-                          child: const Text('Demo'),
-                        ),
-                      ],
+                    const SizedBox(height: 12),
+                    LoadingButton(
+                      label: plan.price == '0'
+                          ? 'Connect & Activate'
+                          : 'Connect & Pay ${plan.price} SOL',
+                      icon: Icons.vpn_key_outlined,
+                      loading: _busy,
+                      onPressed: _busy ? null : _connectAndPay,
                     ),
                   ],
                 ]
@@ -655,14 +617,18 @@ class _PaymentSheetState extends State<PaymentSheet> {
       _error = null;
     });
     try {
-      final session = KeyPhraseWalletSession.connect(_phraseCtrl.text);
+      final phrase = _enteredPhrase.isNotEmpty
+          ? _enteredPhrase
+          : _wordBoxKey.currentState?.currentPhrase ?? '';
+      final session = KeyPhraseWalletSession.connect(phrase);
       await _store.save(session);
       if (mounted) {
         setState(() {
           _kpSession = session;
           _savedAddress = session.address;
-          _phraseCtrl.clear();
+          _enteredPhrase = '';
         });
+        _wordBoxKey.currentState?.clearAll();
         // Kick off balance fetch in background (don't await).
         _fetchBalance(session.address);
       }

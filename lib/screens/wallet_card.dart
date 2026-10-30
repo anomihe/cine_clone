@@ -5,6 +5,7 @@ import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
 import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
+import '../widgets/word_box_phrase_input.dart';
 
 /// Shortened wallet address for display.
 String _shortAddr(String a) =>
@@ -28,7 +29,8 @@ class _WalletCardState extends State<WalletCard> {
   late final WalletLink _walletLink = widget.wallet ?? WalletLink();
   final _store = KeyPhraseWalletStore();
   final _rpc = SolanaRpc();
-  final _phraseCtrl = TextEditingController();
+  String _enteredPhrase = '';
+  final _wordBoxKey = GlobalKey<WordBoxPhraseInputState>();
 
   /// In-memory session (has signing ability).
   KeyPhraseWalletSession? _kpSession;
@@ -40,7 +42,6 @@ class _WalletCardState extends State<WalletCard> {
   /// SOL balance for the connected address (null = loading, -1 = error).
   double? _balance;
 
-  bool _obscure = true;
   bool _busy = false;
   String? _error;
 
@@ -56,7 +57,6 @@ class _WalletCardState extends State<WalletCard> {
 
   @override
   void dispose() {
-    _phraseCtrl.dispose();
     super.dispose();
   }
 
@@ -85,7 +85,9 @@ class _WalletCardState extends State<WalletCard> {
   }
 
   Future<void> _connect() async {
-    final raw = _phraseCtrl.text;
+    final raw = _enteredPhrase.isNotEmpty
+        ? _enteredPhrase
+        : _wordBoxKey.currentState?.currentPhrase ?? '';
     setState(() {
       _busy = true;
       _error = null;
@@ -98,8 +100,9 @@ class _WalletCardState extends State<WalletCard> {
           _kpSession = session;
           _persistedAddress = session.address;
           _persistedMasked = session.maskedPhrase;
-          _phraseCtrl.clear();
+          _enteredPhrase = '';
         });
+        _wordBoxKey.currentState?.clearAll();
         _fetchBalance(session.address);
       }
     } on FormatException catch (e) {
@@ -149,11 +152,6 @@ class _WalletCardState extends State<WalletCard> {
         _balance = null;
       });
     }
-  }
-
-  void _useDemo() {
-    _phraseCtrl.text = kDemoKeyPhrase;
-    setState(() => _error = null);
   }
 
   bool get _isConnected => _persistedAddress != null;
@@ -245,47 +243,26 @@ class _WalletCardState extends State<WalletCard> {
 
             // ---- Disconnected state: key phrase entry ----
             else ...[
-              TextField(
-                controller: _phraseCtrl,
-                obscureText: _obscure,
-                autocorrect: false,
-                enableSuggestions: false,
-                maxLines: _obscure ? 1 : 3,
-                decoration: InputDecoration(
-                  hintText: '12 or 24-word recovery phrase',
-                  suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Show phrase' : 'Hide phrase',
-                    icon: Icon(
-                      _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
-                ),
+              WordBoxPhraseInput(
+                key: _wordBoxKey,
+                onChanged: (p) => setState(() {
+                  _enteredPhrase = p;
+                  if (_error != null) _error = null;
+                }),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _busy ? null : _connect,
-                      child: _busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Connect Wallet'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: _busy ? null : _useDemo,
-                    child: const Text('Demo'),
-                  ),
-                ],
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: _busy ? null : _connect,
+                child: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Connect Wallet'),
               ),
               const SizedBox(height: 20),
 

@@ -7,10 +7,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'base58.dart';
 
-/// Demo key phrase that always works in the app for testing.
-const kDemoKeyPhrase =
-    'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
-
 const _storageKey = 'televoris.keyphraseWallet';
 
 /// SHA-256 of UTF-8 bytes.
@@ -79,9 +75,6 @@ class KeyPhraseWalletSession {
   final String address;
   final String maskedPhrase;
   final String _phrase;
-
-  /// Demo SOL balance (never sent to server).
-  double balance = 2.5;
 
   /// Connect (derive address) from a raw phrase string.
   /// Throws [FormatException] if the phrase is invalid.
