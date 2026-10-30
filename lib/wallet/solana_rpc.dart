@@ -45,6 +45,21 @@ class SolanaRpc {
     return r['value']['blockhash'] as String;
   }
 
+  /// Returns the SOL balance for [address] in lamports (1 SOL = 1e9 lamports).
+  /// Returns 0 on any error so the UI can still display something.
+  Future<double> getBalance(String address) async {
+    try {
+      final r = await _call('getBalance', [
+        address,
+        {'commitment': 'confirmed'},
+      ]);
+      final lamports = (r['value'] as num?)?.toInt() ?? 0;
+      return lamports / 1e9;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   /// "processed", "confirmed" or "finalized"; null if not seen yet.
   /// Throws if the transaction landed but failed.
   Future<String?> signatureStatus(String signature) async {

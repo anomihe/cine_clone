@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../wallet/key_phrase_wallet.dart';
+import '../wallet/solana_rpc.dart';
 import '../wallet/wallet_link.dart';
 import '../widgets/common.dart';
 
@@ -26,6 +27,7 @@ class WalletCard extends StatefulWidget {
 class _WalletCardState extends State<WalletCard> {
   late final WalletLink _walletLink = widget.wallet ?? WalletLink();
   final _store = KeyPhraseWalletStore();
+  final _rpc = SolanaRpc();
   final _phraseCtrl = TextEditingController();
 
   /// In-memory session (has signing ability).
@@ -34,6 +36,9 @@ class _WalletCardState extends State<WalletCard> {
   /// Persisted info for display when app restarts (no signing).
   String? _persistedAddress;
   String? _persistedMasked;
+
+  /// SOL balance for the connected address (null = loading, -1 = error).
+  double? _balance;
 
   bool _obscure = true;
   bool _busy = false;
@@ -62,12 +67,21 @@ class _WalletCardState extends State<WalletCard> {
         _persistedAddress = saved.address;
         _persistedMasked = saved.maskedPhrase;
       });
+      _fetchBalance(saved.address);
     }
     // Also try to restore a deep-link wallet session.
     final ext = await _walletLink.savedSession();
     if (mounted && ext != null && _kpSession == null && _persistedAddress == null) {
       setState(() => _extSession = ext);
+      _fetchBalance(ext.address);
     }
+  }
+
+  Future<void> _fetchBalance(String address) async {
+    if (!mounted) return;
+    setState(() => _balance = null); // loading
+    final bal = await _rpc.getBalance(address);
+    if (mounted) setState(() => _balance = bal);
   }
 
   Future<void> _connect() async {
@@ -86,6 +100,7 @@ class _WalletCardState extends State<WalletCard> {
           _persistedMasked = session.maskedPhrase;
           _phraseCtrl.clear();
         });
+        _fetchBalance(session.address);
       }
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -103,6 +118,7 @@ class _WalletCardState extends State<WalletCard> {
         _kpSession = null;
         _persistedAddress = null;
         _persistedMasked = null;
+        _balance = null;
       });
     }
   }
@@ -114,7 +130,10 @@ class _WalletCardState extends State<WalletCard> {
     });
     try {
       final s = await _walletLink.connect(app);
-      if (mounted) setState(() => _extSession = s);
+      if (mounted) {
+        setState(() => _extSession = s);
+        _fetchBalance(s.address);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -124,7 +143,12 @@ class _WalletCardState extends State<WalletCard> {
 
   Future<void> _disconnectExternal() async {
     await _walletLink.forget();
-    if (mounted) setState(() => _extSession = null);
+    if (mounted) {
+      setState(() {
+        _extSession = null;
+        _balance = null;
+      });
+    }
   }
 
   void _useDemo() {
@@ -201,6 +225,9 @@ class _WalletCardState extends State<WalletCard> {
 
             // ---- Connected state ----
             if (_isConnected) ...[
+              // Balance row
+              _BalanceRow(balance: _balance, onRefresh: () => _fetchBalance(_persistedAddress!)),
+              const SizedBox(height: 10),
               if (_persistedMasked != null)
                 Text(
                   'Phrase: $_persistedMasked',
@@ -286,6 +313,11 @@ class _WalletCardState extends State<WalletCard> {
                   '${_extSession!.app.label}: ${_shortAddr(_extSession!.address)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
+                const SizedBox(height: 6),
+                _BalanceRow(
+                  balance: _balance,
+                  onRefresh: () => _fetchBalance(_extSession!.address),
+                ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: _disconnectExternal,
@@ -318,6 +350,54 @@ class _WalletCardState extends State<WalletCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// _BalanceRow — shows SOL balance with a refresh icon
+// ---------------------------------------------------------------------------
+
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({required this.balance, required this.onRefresh});
+  final double? balance;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = balance == null
+        ? '…'
+        : '${balance!.toStringAsFixed(balance! < 0.001 ? 6 : 4)} SOL';
+    return Row(
+      children: [
+        Icon(Icons.account_balance_wallet, size: 16, color: scheme.primary),
+        const SizedBox(width: 6),
+        Text(
+          'Balance: $text',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(width: 4),
+        if (balance == null)
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+          )
+        else
+          InkWell(
+            onTap: onRefresh,
+            borderRadius: BorderRadius.circular(99),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(Icons.refresh_rounded, size: 16, color: scheme.onSurfaceVariant),
+            ),
+          ),
+      ],
     );
   }
 }

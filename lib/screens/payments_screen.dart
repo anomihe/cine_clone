@@ -62,6 +62,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
   /// Persisted address (display only after restart).
   String? _savedAddress;
 
+  /// SOL balance for the key-phrase wallet address (null = loading).
+  double? _kpBalance;
+
   // ── external-wallet mode
   late final WalletLink _wallet = widget.wallet ?? WalletLink();
   late final SolanaRpc _rpc = widget.rpc ?? SolanaRpc();
@@ -86,9 +89,17 @@ class _PaymentSheetState extends State<PaymentSheet> {
       setState(() {
         _savedAddress = kp.address;
       });
+      _fetchBalance(kp.address);
     }
     final ext = await _wallet.savedSession();
     if (mounted && ext != null) setState(() => _extSession = ext);
+  }
+
+  Future<void> _fetchBalance(String address) async {
+    if (!mounted) return;
+    setState(() => _kpBalance = null);
+    final bal = await _rpc.getBalance(address);
+    if (mounted) setState(() => _kpBalance = bal);
   }
 
   // ── helpers
@@ -139,11 +150,36 @@ class _PaymentSheetState extends State<PaymentSheet> {
         price: widget.plan.price,
       );
       _sentHash = hash;
-      await _confirmAndActivate(hash);
+      // Key-phrase payments are signed locally; skip Solana RPC wait and
+      // submit the hash directly to the backend for verification.
+      await _confirmAndActivateKeyPhrase(hash);
     } catch (e) {
       _fail(e);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Activates the plan by submitting the locally-signed hash to the backend.
+  /// The backend will verify whether the tx exists on-chain.
+  /// If it can't be verified (hash not on chain), shows a clear message.
+  Future<void> _confirmAndActivateKeyPhrase(String hash) async {
+    final api = context.read<TelevorisApi>();
+    _set(_Stage.activating);
+    try {
+      final res = await api.verifyPayment(widget.plan.id, hash);
+      if (mounted) Navigator.of(context).pop(res);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _stage = _Stage.idle;
+        _error = e.status == 409
+            ? 'This transaction has already been used for a payment.'
+            : 'The payment could not be verified on-chain. '
+                'Please send ${widget.plan.price} SOL manually to '
+                '${_short(widget.catalog.destinationAddress)} '
+                'then paste the transaction hash in the Manual tab.';
+      });
     }
   }
 
@@ -358,7 +394,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
                 // ── Key Phrase mode ──────────────────────────────────────────
                 if (_mode == _Mode.keyPhrase) ...[
                   if (_savedAddress != null) ...[
-                    // Connected: show address and pay button.
+                    // Connected: show address, balance and pay button.
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -384,6 +420,32 @@ class _PaymentSheetState extends State<PaymentSheet> {
                                     fontSize: 12,
                                     fontFamily: 'monospace',
                                   ),
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Icon(Icons.account_balance_wallet,
+                                        size: 13, color: scheme.primary),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _kpBalance == null
+                                          ? 'Loading balance…'
+                                          : '${_kpBalance!.toStringAsFixed(_kpBalance! < 0.001 ? 6 : 4)} SOL',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    if (_kpBalance != null) ...[
+                                      const SizedBox(width: 4),
+                                      InkWell(
+                                        onTap: () => _fetchBalance(_savedAddress!),
+                                        borderRadius: BorderRadius.circular(99),
+                                        child: Icon(Icons.refresh_rounded,
+                                            size: 13, color: scheme.onSurfaceVariant),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ],
                             ),
@@ -601,6 +663,8 @@ class _PaymentSheetState extends State<PaymentSheet> {
           _savedAddress = session.address;
           _phraseCtrl.clear();
         });
+        // Kick off balance fetch in background (don't await).
+        _fetchBalance(session.address);
       }
       await _payWithKeyPhrase();
     } on FormatException catch (e) {
