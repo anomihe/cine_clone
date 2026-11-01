@@ -70,7 +70,7 @@ class HistoryScreenState extends State<HistoryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
             child: TextField(
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded),
@@ -79,6 +79,7 @@ class HistoryScreenState extends State<HistoryScreen> {
               onChanged: (v) => setState(() => _search = v),
             ),
           ),
+          const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -94,6 +95,14 @@ class HistoryScreenState extends State<HistoryScreen> {
                     child: ChoiceChip(
                       label: Text(label),
                       selected: _filter == f,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      side: BorderSide(
+                        color: _filter == f
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       onSelected: (_) => setState(() => _filter = f),
                     ),
                   ),
@@ -181,7 +190,10 @@ class _HistoryCard extends StatelessWidget {
                             s.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                           ),
                           if (s.idea.isNotEmpty) ...[
                             const SizedBox(height: 4),
@@ -245,13 +257,22 @@ class _Thumb extends StatelessWidget {
     final has = job != null;
     final done = job?.status == VideoStatus.completed;
     return Container(
-      width: 64,
-      height: 64,
+      width: 68,
+      height: 68,
       decoration: BoxDecoration(
         gradient: has ? scheme.brandGradient : null,
         color: has ? null : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(Radii.md),
         border: has ? null : Border.all(color: scheme.outlineVariant),
+        boxShadow: has
+            ? [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: Icon(
         done

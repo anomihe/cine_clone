@@ -6,8 +6,21 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'base58.dart';
+import 'bip39_words.dart';
 
 const _storageKey = 'televoris.keyphraseWallet';
+
+/// Generates a cryptographically secure 12 or 24-word recovery phrase.
+String generateRecoveryPhrase({int wordCount = 12}) {
+  assert(wordCount == 12 || wordCount == 24);
+  final rng = Random.secure();
+  final words = <String>[];
+  for (var i = 0; i < wordCount; i++) {
+    final index = rng.nextInt(kBip39Words.length);
+    words.add(kBip39Words[index]);
+  }
+  return words.join(' ');
+}
 
 /// SHA-256 of UTF-8 bytes.
 Uint8List _sha256Bytes(List<int> input) {

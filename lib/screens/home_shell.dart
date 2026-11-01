@@ -6,9 +6,11 @@ import '../api/televoris_api.dart';
 import '../state/workspace_controller.dart';
 import 'account_screen.dart';
 import 'history_screen.dart';
+import 'plans_screen.dart';
+import 'preferences_screen.dart';
 import 'workspace/workspace_screen.dart';
 
-/// Signed-in home: Create, History and Account tabs.
+/// Signed-in home: Create, History, Plans, Preferences and Profile tabs.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -19,6 +21,8 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   final _history = GlobalKey<HistoryScreenState>();
+  final _plans = GlobalKey<PlansScreenState>();
+  final _preferences = GlobalKey<PreferencesScreenState>();
   final _account = GlobalKey<AccountScreenState>();
   late final WorkspaceController _workspace = WorkspaceController(
     context.read<TelevorisApi>(),
@@ -35,7 +39,9 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _tab = i);
     // Keep lists fresh when coming back to them.
     if (i == 1) _history.currentState?.refresh();
-    if (i == 2) _account.currentState?.refresh();
+    if (i == 2) _plans.currentState?.refresh();
+    if (i == 3) _preferences.currentState?.refresh();
+    if (i == 4) _account.currentState?.refresh();
   }
 
   void _openFromHistory(HistoryEntry entry) {
@@ -50,7 +56,7 @@ class _HomeShellState extends State<HomeShell> {
       child: ListenableBuilder(
         listenable: _workspace,
         builder: (context, child) => PopScope(
-          // Back goes to the Create tab, then back through Video → Script → Idea, and only
+          // Back goes to the Create tab, then back through Video -> Script -> Idea, and only
           // then leaves the app.
           canPop: _tab == 0 && _workspace.step == WorkspaceStep.idea,
           onPopInvokedWithResult: (didPop, _) {
@@ -69,29 +75,51 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               const WorkspaceScreen(),
               HistoryScreen(key: _history, onOpenScript: _openFromHistory),
+              PlansScreen(key: _plans),
+              PreferencesScreen(key: _preferences),
               AccountScreen(key: _account),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: _select,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.auto_awesome_outlined),
-                selectedIcon: Icon(Icons.auto_awesome),
-                label: 'Create',
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  width: 0.5,
+                ),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.video_library_outlined),
-                selectedIcon: Icon(Icons.video_library),
-                label: 'History',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Profile',
-              ),
-            ],
+            ),
+            child: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _select,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.auto_awesome_outlined),
+                  selectedIcon: Icon(Icons.auto_awesome),
+                  label: 'Create',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.video_library_outlined),
+                  selectedIcon: Icon(Icons.video_library),
+                  label: 'History',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.workspace_premium_outlined),
+                  selectedIcon: Icon(Icons.workspace_premium),
+                  label: 'Plans',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune),
+                  label: 'Preferences',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
         ),
       ),

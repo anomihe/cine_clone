@@ -11,10 +11,10 @@ class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({super.key});
 
   @override
-  State<PreferencesScreen> createState() => _PreferencesScreenState();
+  State<PreferencesScreen> createState() => PreferencesScreenState();
 }
 
-class _PreferencesScreenState extends State<PreferencesScreen> {
+class PreferencesScreenState extends State<PreferencesScreen> {
   static const _genres = [
     'Drama',
     'Comedy',
@@ -62,6 +62,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     super.initState();
     _load();
   }
+
+  Future<void> refresh() => _load();
 
   @override
   void dispose() {

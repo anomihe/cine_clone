@@ -130,7 +130,26 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconBadge(icon: icon, size: 72),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                // Soft glow behind icon
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        scheme.primary.withValues(alpha: 0.14),
+                        scheme.primary.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+                IconBadge(icon: icon, size: 72),
+              ],
+            ),
             const SizedBox(height: 20),
             Text(
               title,
@@ -141,7 +160,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.onSurfaceVariant),
+              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
             ),
             if (action != null)
               Padding(padding: const EdgeInsets.only(top: 18), child: action),

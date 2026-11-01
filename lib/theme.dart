@@ -199,6 +199,7 @@ ThemeData buildTheme(Brightness brightness) {
       ),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      shadowColor: Colors.transparent,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(

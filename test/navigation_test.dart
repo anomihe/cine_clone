@@ -127,7 +127,7 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(tab(), 2);
+    expect(tab(), 4);
     await pressBack(tester);
     expect(tab(), 0);
 

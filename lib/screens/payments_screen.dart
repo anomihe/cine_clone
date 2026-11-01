@@ -271,41 +271,81 @@ class _PaymentSheetState extends State<PaymentSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Buy ${plan.name}',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              // Sheet header — plan summary
+              Container(
+                margin: const EdgeInsets.only(bottom: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Buy ${plan.name}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${plan.videoQuota} videos · ${plan.intervalLabel}',
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Price chip
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: scheme.brandGradient,
+                        borderRadius: BorderRadius.circular(Radii.sm),
+                        boxShadow: [
+                          BoxShadow(
+                            color: scheme.primary.withValues(alpha: 0.3),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        '${plan.price} SOL',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${plan.videoQuota} videos · ${plan.price} SOL ${plan.intervalLabel}',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
 
-              // Mode selector
-              SegmentedButton<_Mode>(
-                segments: const [
-                  ButtonSegment(
-                    value: _Mode.keyPhrase,
-                    label: Text('Connected Wallet'),
-                    icon: Icon(Icons.vpn_key_outlined),
-                  ),
-                  ButtonSegment(
-                    value: _Mode.manual,
-                    label: Text('Any Wallet App'),
-                    icon: Icon(Icons.account_balance_wallet_outlined),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: _busy
-                    ? null
-                    : (v) => setState(() {
-                          _mode = v.first;
-                          _error = null;
-                        }),
+              // Mode selector — pill toggle
+              Container(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  children: [
+                    _ModeTab(
+                      label: 'Connected Wallet',
+                      icon: Icons.vpn_key_outlined,
+                      selected: _mode == _Mode.keyPhrase,
+                      onTap: _busy ? null : () => setState(() { _mode = _Mode.keyPhrase; _error = null; }),
+                    ),
+                    _ModeTab(
+                      label: 'Any Wallet App',
+                      icon: Icons.account_balance_wallet_outlined,
+                      selected: _mode == _Mode.manual,
+                      onTap: _busy ? null : () => setState(() { _mode = _Mode.manual; _error = null; }),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
 
@@ -550,6 +590,60 @@ class _PaymentSheetState extends State<PaymentSheet> {
       _fail(e);
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+class _ModeTab extends StatelessWidget {
+  const _ModeTab({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? scheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(Radii.sm),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -134,6 +134,7 @@ class _PasswordFieldState extends State<_PasswordField> {
           (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
       decoration: InputDecoration(
         labelText: widget.label,
+        prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           tooltip: _hidden ? 'Show password' : 'Hide password',
           icon: Icon(
@@ -156,6 +157,29 @@ String? _validateEmail(String? v) {
 String? _validateNewPassword(String? v) {
   if (v == null || v.isEmpty) return 'Enter a password';
   return null;
+}
+
+/// Horizontal "── or ──" divider used between primary and secondary actions.
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'or',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    );
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -206,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final notice = context.select<AuthController, String?>((a) => a.notice);
     return _AuthFrame(
       title: 'Welcome back',
-      subtitle: 'Log in to keep creating.',
+      subtitle: 'Sign in to your Televoris account.',
       children: [
         Form(
           key: _form,
@@ -228,9 +252,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
                   validator: _validateEmail,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 _PasswordField(controller: _password, onSubmitted: _submit),
                 Align(
                   alignment: Alignment.centerRight,
@@ -244,12 +271,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                LoadingButton(
-                  label: 'Log in',
-                  loading: _busy,
-                  onPressed: _submit,
+                SizedBox(
+                  height: 52,
+                  child: LoadingButton(
+                    label: 'Sign in',
+                    loading: _busy,
+                    onPressed: _submit,
+                  ),
                 ),
                 const SizedBox(height: 20),
+                const _OrDivider(),
+                const SizedBox(height: 4),
                 // Wraps onto two lines with large text sizes instead of overflowing.
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -336,7 +368,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return _AuthFrame(
       showBack: true,
       title: 'Create your account',
-      subtitle: 'Turn ideas into scripts and cinematic videos.',
+      subtitle: 'Create your Televoris account and start making videos.',
       children: [
         Form(
           key: _form,
@@ -356,9 +388,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   validator: (v) => (v?.trim() ?? '').isEmpty
                       ? 'Enter your first name'
                       : null,
-                  decoration: const InputDecoration(labelText: 'First name'),
+                  decoration: const InputDecoration(
+                    labelText: 'First name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 TextFormField(
                   controller: _lastName,
                   textCapitalization: TextCapitalization.words,
@@ -366,23 +401,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   validator: (v) =>
                       (v?.trim() ?? '').isEmpty ? 'Enter your last name' : null,
-                  decoration: const InputDecoration(labelText: 'Last name'),
+                  decoration: const InputDecoration(
+                    labelText: 'Last name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
                   validator: _validateEmail,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 _PasswordField(
                   controller: _password,
                   validator: _validateNewPassword,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 22),
                 _PasswordField(
                   controller: _confirm,
                   label: 'Confirm password',
@@ -391,10 +432,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 22),
-                LoadingButton(
-                  label: 'Create account',
-                  loading: _busy,
-                  onPressed: _submit,
+                SizedBox(
+                  height: 52,
+                  child: LoadingButton(
+                    label: 'Create account',
+                    loading: _busy,
+                    onPressed: _submit,
+                  ),
                 ),
               ],
             ),
@@ -483,14 +527,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   autofillHints: const [AutofillHints.email],
                   validator: _validateEmail,
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
                 ),
                 const SizedBox(height: 22),
-                LoadingButton(
-                  label: 'Send reset link',
-                  loading: _busy,
-                  onPressed: _submit,
+                SizedBox(
+                  height: 52,
+                  child: LoadingButton(
+                    label: 'Send reset link',
+                    loading: _busy,
+                    onPressed: _submit,
+                  ),
                 ),
+                const SizedBox(height: 12),
+                const _OrDivider(),
                 TextButton(
                   onPressed: () => Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
@@ -592,13 +644,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   labelText: 'Reset code or link',
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               _PasswordField(
                 controller: _password,
                 label: 'New password',
                 validator: _validateNewPassword,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               _PasswordField(
                 controller: _confirm,
                 label: 'Confirm new password',
@@ -607,10 +659,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 onSubmitted: _submit,
               ),
               const SizedBox(height: 22),
-              LoadingButton(
-                label: 'Update password',
-                loading: _busy,
-                onPressed: _submit,
+              SizedBox(
+                height: 52,
+                child: LoadingButton(
+                  label: 'Update password',
+                  loading: _busy,
+                  onPressed: _submit,
+                ),
               ),
             ],
           ),

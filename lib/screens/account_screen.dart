@@ -54,8 +54,9 @@ class AccountScreenState extends State<AccountScreen> {
       Uri.parse('${AppConfig.websiteUrl}$path'),
       mode: LaunchMode.externalApplication,
     );
-    if (!ok && mounted)
+    if (!ok && mounted) {
       showMessage(context, 'Could not open ${AppConfig.websiteUrl}.');
+    }
   }
 
   Future<void> _openPlans() async {
@@ -142,9 +143,21 @@ class AccountScreenState extends State<AccountScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      sub?.plan?.name ?? 'Free',
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    Row(
+                      children: [
+                        Text(
+                          sub?.plan?.name ?? 'Free',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        if (sub?.plan != null) ...[ 
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.currency_bitcoin,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ],
                     ),
                     if (sub?.periodEnd != null)
                       Padding(
@@ -158,25 +171,17 @@ class AccountScreenState extends State<AccountScreen> {
                         ),
                       ),
                     const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${limit > 0 && used > limit ? limit : used}',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4, left: 6),
-                          child: Text(
-                            limit > 0 ? 'of $limit videos used' : 'videos used',
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      '${ limit > 0 && used > limit ? limit : used} / ${limit > 0 ? limit : '∞'} videos used',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     SlimProgress(
                       value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
+                      height: 6,
                     ),
                     if (limit > 0 && used >= limit) ...[
                       const SizedBox(height: 14),
@@ -233,6 +238,20 @@ class AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ),
+                  if (user?.isAdmin == true) ...[
+                    const Divider(indent: 68),
+                    _SettingsTile(
+                      icon: Icons.admin_panel_settings_outlined,
+                      title: 'Admin Portal',
+                      subtitle: 'Manage plans, users, quotas and settings',
+                      trailing: Icon(
+                        Icons.open_in_new_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      onTap: () => _openWebsite('/admin'),
+                    ),
+                  ],
                   const Divider(indent: 68),
                   const _ThemeTile(),
                 ],
@@ -277,12 +296,22 @@ class AccountScreenState extends State<AccountScreen> {
                     onTap: () => _openWebsite('/terms'),
                   ),
                   const Divider(indent: 68),
-                  _SettingsTile(
-                    icon: Icons.logout_rounded,
-                    title: 'Log out',
-                    color: scheme.error,
-                    trailing: const SizedBox.shrink(),
-                    onTap: _logout,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: scheme.error,
+                          side: BorderSide(
+                            color: scheme.error.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        icon: const Icon(Icons.logout_rounded),
+                        label: const Text('Log out'),
+                        onPressed: _logout,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -402,16 +431,40 @@ class _ProfileHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  user.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: Brand.display,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 19,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        user.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: Brand.display,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 19,
+                        ),
+                      ),
+                    ),
+                    if (user.isAdmin)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                        ),
+                        child: const Text(
+                          'ADMIN',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -444,13 +497,11 @@ class _SettingsTile extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
-    this.color,
   });
   final IconData icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
-  final Color? color;
   final VoidCallback onTap;
 
   @override
@@ -458,8 +509,8 @@ class _SettingsTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: IconBadge(icon: icon, size: 38, color: color),
-      title: Text(title, style: color == null ? null : TextStyle(color: color)),
+      leading: IconBadge(icon: icon, size: 38),
+      title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing:
           trailing ??
