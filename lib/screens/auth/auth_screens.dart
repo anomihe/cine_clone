@@ -290,6 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: TextButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: 'ForgotPasswordScreen'),
                         builder: (_) => const ForgotPasswordScreen(),
                       ),
                     ),
@@ -317,6 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
+                          settings: const RouteSettings(name: 'RegisterScreen'),
                           builder: (_) => const RegisterScreen(),
                         ),
                       ),
@@ -533,7 +535,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'ResetPasswordScreen'),
+                builder: (_) => const ResetPasswordScreen(),
+              ),
             ),
             child: const Text('I have a reset code'),
           ),
@@ -572,6 +577,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: 'ResetPasswordScreen'),
                       builder: (_) => const ResetPasswordScreen(),
                     ),
                   ),

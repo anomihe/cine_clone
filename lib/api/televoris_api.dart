@@ -46,7 +46,16 @@ class TelevorisApi {
     anonymous: true,
   );
 
-  Future<User> me() async => User.fromJson(await client.get('/auth/me'));
+  Future<User>? _pendingMe;
+
+  Future<User> me() {
+    if (_pendingMe != null) return _pendingMe!;
+    final future = () async {
+      return User.fromJson(await client.get('/auth/me'));
+    }();
+    _pendingMe = future;
+    return future.whenComplete(() => _pendingMe = null);
+  }
 
   /* ---------------- Chat ---------------- */
 

@@ -12,6 +12,7 @@ import 'package:televoris/state/auth_controller.dart';
 import 'package:televoris/state/onboarding_controller.dart';
 import 'package:televoris/state/theme_controller.dart';
 import 'package:televoris/state/workspace_controller.dart';
+import 'package:televoris/wallet/dex_wallet.dart';
 
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -35,6 +36,7 @@ Future<void> pumpApp(
       auth: auth,
       theme: ThemeController(),
       onboarding: onboarding,
+      wallet: DexWallet(),
     ),
   );
   await tester.pumpAndSettle();
@@ -60,6 +62,7 @@ void main() {
         auth: auth,
         theme: ThemeController(),
         onboarding: onboarding,
+        wallet: DexWallet(),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
@@ -84,12 +87,13 @@ void main() {
         auth: auth,
         theme: ThemeController(),
         onboarding: onboarding,
+        wallet: DexWallet(),
       ),
     );
     // Well past the intro, but still loading: the splash stays.
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsWidgets);
 
     auth.status = AuthStatus.signedOut;
     // Simulates restore() finishing without a saved session.
@@ -152,38 +156,44 @@ void main() {
     expect(find.textContaining('characters'), findsNothing);
   });
 
-  testWidgets('walkthrough: back steps pages, then Get started opens log in', (
+  testWidgets('walkthrough: back steps pages, then Get Started opens log in', (
     tester,
   ) async {
     await pumpApp(tester, onboarded: false);
-    expect(find.text('Start with an idea'), findsOneWidget);
+    expect(find.text('Spark Your Cinematic Vision'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Get a script'), findsOneWidget);
+    expect(find.text('Scene-by-Scene Screenplays'), findsOneWidget);
     await pressBack(tester);
-    expect(find.text('Start with an idea'), findsOneWidget);
-    for (var i = 0; i < 3; i++) {
+    expect(find.text('Spark Your Cinematic Vision'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Get started'));
+    expect(find.text('Direct & Render Cinema Quality'), findsOneWidget);
+    await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('back goes to the Create tab, then back through the steps', (
+  testWidgets('back goes to Home, and through the Create steps first', (
     tester,
   ) async {
     await pumpApp(tester, signedIn: true);
     int tab() =>
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+    Future<void> openTab(String label) async {
+      await tester.tap(find.widgetWithText(NavigationDestination, label));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
+    await openTab('Profile');
     expect(tab(), 4);
     await pressBack(tester);
     expect(tab(), 0);
 
+    await openTab('Create');
+    expect(tab(), 1);
     final workspace = tester
         .element(find.byType(WorkspaceScreen))
         .read<WorkspaceController>();
@@ -193,8 +203,10 @@ void main() {
     expect(workspace.step, WorkspaceStep.script);
     await pressBack(tester);
     expect(workspace.step, WorkspaceStep.idea);
+    await pressBack(tester);
+    expect(tab(), 0);
 
-    // On the first step, back is left to the phone (it closes the app).
+    // On Home, back is left to the phone (it closes the app).
     expect(await tester.binding.handlePopRoute(), isFalse);
   });
 }

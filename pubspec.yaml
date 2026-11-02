@@ -71,11 +71,7 @@ flutter:
 
   assets:
     - assets/brand/
-    # Walkthrough photos (Unsplash; see assets/onboarding/CREDITS.txt).
-    - assets/onboarding/step1.jpg
-    - assets/onboarding/step2.jpg
-    - assets/onboarding/step3.jpg
-    - assets/onboarding/step4.jpg
+    - assets/onboarding/
 
   fonts:
     - family: Inter

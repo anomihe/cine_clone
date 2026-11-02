@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
-    <!-- Matches Brand.launch in lib/theme.dart so the native and Flutter splash join seamlessly. -->
-    <color name="splash_background">#07060B</color>
+    <color name="launch_dark">#09090C</color>
 </resources>

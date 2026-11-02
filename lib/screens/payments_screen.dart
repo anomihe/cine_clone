@@ -79,6 +79,15 @@ class _PaymentSheetState extends State<PaymentSheet> {
   }
 
   Future<void> _loadSaved() async {
+    final session = await _store.loadSession();
+    if (mounted && session != null) {
+      setState(() {
+        _kpSession = session;
+        _savedAddress = session.address;
+      });
+      _fetchBalance(session.address);
+      return;
+    }
     final kp = await _store.load();
     if (mounted && kp != null) {
       setState(() {

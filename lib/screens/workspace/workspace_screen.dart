@@ -26,7 +26,10 @@ class WorkspaceScreen extends StatelessWidget {
             icon: const Icon(Icons.forum_outlined),
             onPressed: () async {
               final session = await Navigator.of(context).push<ChatSession>(
-                MaterialPageRoute(builder: (_) => const PastChatsScreen()),
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: 'PastChatsScreen'),
+                  builder: (_) => const PastChatsScreen(),
+                ),
               );
               if (session != null) ws.openSession(session);
             },
@@ -201,6 +204,24 @@ class _IdeaStepState extends State<_IdeaStep> {
     ),
     (Icons.wb_twilight_rounded, 'A street food vendor in Lagos at dawn'),
   ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ws = context.watch<WorkspaceController>();
+    if (ws.pendingIdea != null && ws.pendingIdea!.isNotEmpty) {
+      final idea = ws.pendingIdea!;
+      ws.pendingIdea = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _input.text = idea;
+          _input.selection = TextSelection.fromPosition(
+            TextPosition(offset: idea.length),
+          );
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {

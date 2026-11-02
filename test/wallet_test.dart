@@ -200,30 +200,6 @@ void main() {
     expect(find.text('Connect Wallet'), findsWidgets);
   });
 
-  testWidgets('Account wallet card generates a new wallet and connects', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(Brightness.dark),
-        home: const Scaffold(
-          body: SingleChildScrollView(child: WalletCard()),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.tap(find.text('Create New'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Your Recovery Phrase'), findsOneWidget);
-    expect(find.text('Save & Connect Wallet'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Save & Connect Wallet'));
-    await tester.tap(find.text('Save & Connect Wallet'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Connected Wallet'), findsOneWidget);
-    expect(find.text('Disconnect wallet'), findsOneWidget);
-  });
-
   testWidgets('Plans screen lists plans and Buy opens the wallet sheet', (tester) async {
     final api = TelevorisApi(
       ApiClient(

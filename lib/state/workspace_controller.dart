@@ -29,6 +29,7 @@ class WorkspaceController extends ChangeNotifier {
   List<ChatMessage> messages = [];
   bool chatPending = false;
   String? chatError;
+  String? pendingIdea;
 
   /* Script */
   Script? draft;
@@ -79,6 +80,12 @@ class WorkspaceController extends ChangeNotifier {
       chatPending = false;
       _notify();
     }
+  }
+
+  void startWithIdea(String idea) {
+    startOver();
+    pendingIdea = idea;
+    _notify();
   }
 
   /// Reopens a past chat from the server.
