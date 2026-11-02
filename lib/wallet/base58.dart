@@ -44,8 +44,5 @@ Uint8List base58Decode(String input) {
     bytes.add((value & BigInt.from(0xff)).toInt());
     value = value >> 8;
   }
-  return Uint8List.fromList([
-    ...List.filled(zeros, 0),
-    ...bytes.reversed,
-  ]);
+  return Uint8List.fromList([...List.filled(zeros, 0), ...bytes.reversed]);
 }

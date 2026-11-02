@@ -34,8 +34,12 @@ Uint8List _sha256d(List<int> input) => _sha256Bytes(_sha256Bytes(input));
 /// Normalise and validate a BIP-39-style key phrase.
 /// Returns the cleaned phrase or throws [FormatException].
 String validateKeyPhrase(String raw) {
-  final words =
-      raw.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final words = raw
+      .trim()
+      .toLowerCase()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
   if (words.length != 12 && words.length != 24) {
     throw const FormatException('Key phrase must be 12 or 24 words.');
   }
@@ -105,20 +109,19 @@ class KeyPhraseWalletSession {
     required String destination,
     required String planId,
     required String price,
-  }) =>
-      generatePaymentTxHash(
-        phrase: _phrase,
-        destination: destination,
-        planId: planId,
-        price: price,
-      );
+  }) => generatePaymentTxHash(
+    phrase: _phrase,
+    destination: destination,
+    planId: planId,
+    price: price,
+  );
 }
 
 /// Persists key-phrase wallet sessions in secure storage.
 /// Only the address and masked phrase are persisted (never the raw phrase).
 class KeyPhraseWalletStore {
   KeyPhraseWalletStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 

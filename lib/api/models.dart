@@ -598,7 +598,8 @@ class Preferences {
         x.forEach(walk);
       } else if (x != null) {
         final t = x.toString().trim();
-        if (t.isNotEmpty && !out.any((o) => o.toLowerCase() == t.toLowerCase())) {
+        if (t.isNotEmpty &&
+            !out.any((o) => o.toLowerCase() == t.toLowerCase())) {
           out.add(t);
         }
       }
@@ -633,10 +634,7 @@ class PlanCatalog {
       destinationAddress: destAddr.isNotEmpty
           ? destAddr
           : '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
-      tokenContractAddress: _str(
-        j['tokenContractAddress'],
-        'SOL',
-      ),
+      tokenContractAddress: _str(j['tokenContractAddress'], 'SOL'),
     );
   }
 }

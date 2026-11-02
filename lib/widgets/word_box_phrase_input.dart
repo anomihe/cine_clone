@@ -197,7 +197,9 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
             IconButton(
               tooltip: _obscure ? 'Show words' : 'Hide words',
               icon: Icon(
-                _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                _obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
                 size: 20,
               ),
               visualDensity: VisualDensity.compact,
@@ -222,10 +224,7 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
             Expanded(
               child: Text(
                 'Enter recovery phrase from any wallet:',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -268,8 +267,8 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
                   color: hasFocus
                       ? scheme.primary
                       : (isFilled
-                          ? scheme.outlineVariant
-                          : scheme.outlineVariant.withValues(alpha: 0.4)),
+                            ? scheme.outlineVariant
+                            : scheme.outlineVariant.withValues(alpha: 0.4)),
                   width: hasFocus ? 1.5 : 1.0,
                 ),
               ),
@@ -295,7 +294,10 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
                       obscureText: _obscure,
                       autocorrect: false,
                       enableSuggestions: false,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
                       textInputAction: index == _wordCount - 1
                           ? TextInputAction.done
                           : TextInputAction.next,
@@ -304,7 +306,9 @@ class WordBoxPhraseInputState extends State<WordBoxPhraseInput> {
                         hintText: 'word ${index + 1}',
                         hintStyle: TextStyle(
                           fontSize: 12,
-                          color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                          color: scheme.onSurfaceVariant.withValues(
+                            alpha: 0.35,
+                          ),
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,

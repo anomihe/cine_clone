@@ -190,10 +190,11 @@ class _HistoryCard extends StatelessWidget {
                             s.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
                           ),
                           if (s.idea.isNotEmpty) ...[
                             const SizedBox(height: 4),
@@ -260,7 +261,7 @@ class _Thumb extends StatelessWidget {
       width: 68,
       height: 68,
       decoration: BoxDecoration(
-        gradient: has ? scheme.brandGradient : null,
+        gradient: has ? scheme.heroGradient : null,
         color: has ? null : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(Radii.md),
         border: has ? null : Border.all(color: scheme.outlineVariant),

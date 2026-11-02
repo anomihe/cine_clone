@@ -91,95 +91,89 @@ class _StepBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final children = <Widget>[];
-    for (final s in WorkspaceStep.values) {
-      final i = s.index;
-      final active = s == step;
-      final done = i < step.index;
-      if (i > 0) {
-        children.add(
-          Expanded(
-            child: Container(
-              height: 2,
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: i <= step.index ? scheme.primary : scheme.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        );
-      }
-      children.add(
-        Semantics(
-          button: true,
-          selected: active,
-          label: _labels[i],
-          child: InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: () => onTap(s),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: active || done ? scheme.brandGradient : null,
-                      color: active || done
-                          ? null
-                          : scheme.surfaceContainerHigh,
-                      border: active || done
-                          ? null
-                          : Border.all(color: scheme.outline),
-                    ),
-                    alignment: Alignment.center,
-                    child: done
-                        ? const Icon(
-                            Icons.check_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          )
-                        : Text(
-                            '${i + 1}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: active
-                                  ? Colors.white
-                                  : scheme.onSurfaceVariant,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 8),
-                  ExcludeSemantics(
-                    child: Text(
-                      _labels[i],
-                      style: TextStyle(
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                        color: active
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: Row(children: children),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            for (final s in WorkspaceStep.values)
+              Expanded(child: _segment(context, scheme, s)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(BuildContext context, ColorScheme scheme, WorkspaceStep s) {
+    final i = s.index;
+    final active = s == step;
+    final done = i < step.index;
+    final fg = active ? Colors.white : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: _labels[i],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onTap(s),
+        child: AnimatedContainer(
+          duration: Motion.medium,
+          curve: Motion.standard,
+          height: 38,
+          decoration: BoxDecoration(
+            gradient: active ? scheme.brandGradient : null,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: active ? scheme.glow(0.35) : null,
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedSwitcher(
+                  duration: Motion.fast,
+                  child: done
+                      ? Icon(
+                          Icons.check_circle_rounded,
+                          key: const ValueKey('done'),
+                          size: 16,
+                          color: scheme.primary,
+                        )
+                      : Text(
+                          '${i + 1}',
+                          key: const ValueKey('n'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: fg.withValues(alpha: active ? 0.8 : 1),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  _labels[i],
+                  style: TextStyle(
+                    fontFamily: Brand.display,
+                    fontWeight: active || done
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                    fontSize: 14,
+                    color: done ? scheme.onSurface : fg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -200,9 +194,12 @@ class _IdeaStepState extends State<_IdeaStep> {
   final _scroll = ScrollController();
 
   static const _starters = [
-    'A lone astronaut finds a garden on Mars',
-    'A 30-second ad for a neighbourhood coffee shop',
-    'A street food vendor in Lagos at dawn',
+    (Icons.rocket_launch_outlined, 'A lone astronaut finds a garden on Mars'),
+    (
+      Icons.local_cafe_outlined,
+      'A 30-second ad for a neighbourhood coffee shop',
+    ),
+    (Icons.wb_twilight_rounded, 'A street food vendor in Lagos at dawn'),
   ];
 
   @override
@@ -220,8 +217,8 @@ class _IdeaStepState extends State<_IdeaStep> {
     try {
       await ws.send(value);
     } catch (_) {
-      if (_input.text.isEmpty)
-        _input.text = value; // give the text back so nothing is lost
+      // Give the text back so nothing is lost.
+      if (_input.text.isEmpty) _input.text = value;
     }
     _toBottom();
   }
@@ -249,58 +246,83 @@ class _IdeaStepState extends State<_IdeaStep> {
       children: [
         Expanded(
           child: ws.messages.isEmpty && !ws.chatPending
-              ? ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                  children: [
-                    Text(
-                      'What do you want\nto make today?',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Describe an idea and chat it through. When it feels right, generate a scene-by-scene script.',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    const SectionLabel('Try one of these'),
-                    for (final s in _starters)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => _send(s),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
+              ? GlowBackground(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                    children: [
+                      FadeSlideIn(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+                              decoration: BoxDecoration(
+                                color: scheme.glass,
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const IconBadge(
-                                    icon: Icons.auto_awesome,
-                                    size: 38,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Text(
-                                      s,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
                                   Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 18,
-                                    color: scheme.onSurfaceVariant,
+                                    Icons.auto_awesome,
+                                    size: 15,
+                                    color: scheme.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    'AI video studio',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 18),
+                            Text(
+                              'What do you want to',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
+                            ),
+                            GradientText(
+                              'make today?',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Describe an idea and chat it through. When it feels right, generate a scene-by-scene script.',
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 32),
+                      const FadeSlideIn(
+                        delay: Duration(milliseconds: 100),
+                        child: SectionLabel('Try one of these'),
+                      ),
+                      for (final (i, (icon, s)) in _starters.indexed)
+                        FadeSlideIn(
+                          delay: Duration(milliseconds: 160 + 70 * i),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _StarterCard(
+                              icon: icon,
+                              text: s,
+                              onTap: () => _send(s),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 )
               : ListView.builder(
                   controller: _scroll,
@@ -365,7 +387,78 @@ class _IdeaStepState extends State<_IdeaStep> {
   }
 }
 
-class _Composer extends StatelessWidget {
+/// One suggested idea on the empty Create screen.
+class _StarterCard extends StatelessWidget {
+  const _StarterCard({
+    required this.icon,
+    required this.text,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Pressable(
+      child: Material(
+        color: scheme.glass,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: scheme.brandGradient,
+                    borderRadius: BorderRadius.circular(13),
+                    boxShadow: scheme.glow(0.4),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 21),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_outward_rounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.enabled,
@@ -376,22 +469,50 @@ class _Composer extends StatelessWidget {
   final void Function([String?]) onSend;
 
   @override
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final controller = widget.controller;
+    final enabled = widget.enabled;
+    final onSend = widget.onSend;
+    final focused = _focus.hasFocus;
     return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      color: scheme.surface,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: SafeArea(
         top: false,
-        child: Container(
+        child: AnimatedContainer(
+          duration: Motion.medium,
+          curve: Motion.standard,
           padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: scheme.outlineVariant),
+            borderRadius: BorderRadius.circular(Radii.xl),
+            border: Border.all(
+              color: focused
+                  ? scheme.primary.withValues(alpha: 0.7)
+                  : scheme.outlineVariant,
+              width: focused ? 1.4 : 1,
+            ),
+            boxShadow: focused ? scheme.glow(0.45) : scheme.lift,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -399,6 +520,7 @@ class _Composer extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+                  focusNode: _focus,
                   minLines: 1,
                   maxLines: 5,
                   textCapitalization: TextCapitalization.sentences,
@@ -424,7 +546,8 @@ class _Composer extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: scheme.brandGradient,
-                      borderRadius: BorderRadius.circular(Radii.md),
+                      shape: BoxShape.circle,
+                      boxShadow: enabled ? scheme.glow(0.35) : null,
                     ),
                     child: IconButton(
                       tooltip: 'Send',
@@ -506,21 +629,85 @@ class _TypingBubble extends StatelessWidget {
           const LogoTile(size: 28),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.onSurfaceVariant,
+              border: Border.all(color: scheme.outlineVariant),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomRight: Radius.circular(20),
+                bottomLeft: Radius.circular(6),
               ),
             ),
+            child: const _TypingDots(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Three dots rising in turn while the assistant is writing.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Televoris is typing',
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              Builder(
+                builder: (context) {
+                  // Each dot peaks a third of a cycle after the previous one.
+                  final phase = (_c.value - i * 0.18) % 1.0;
+                  final t = phase < 0.5
+                      ? Curves.easeInOut.transform(1 - (phase * 4 - 1).abs())
+                      : 0.0;
+                  return Transform.translate(
+                    offset: Offset(0, -4 * t),
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: Color.lerp(
+                          scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                          scheme.primary,
+                          t,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

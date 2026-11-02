@@ -33,30 +33,59 @@ class _AuthFrame extends StatelessWidget {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wordmark(height: 30),
-                    ),
-                    const SizedBox(height: 40),
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                    const FadeSlideIn(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            LogoTile(size: 44, glow: true),
+                            SizedBox(width: 14),
+                            Wordmark(height: 26),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 32),
-                    ...children,
+                    const SizedBox(height: 36),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 80),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              subtitle,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 160),
+                      child: GlassPanel(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -171,10 +200,7 @@ class _OrDivider extends StatelessWidget {
         const Expanded(child: Divider()),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'or',
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
+          child: Text('or', style: TextStyle(color: scheme.onSurfaceVariant)),
         ),
         const Expanded(child: Divider()),
       ],

@@ -201,7 +201,11 @@ class _WalletCardState extends State<WalletCard> {
                   ),
                   IconButton(
                     tooltip: 'Copy address',
-                    icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 20),
+                    icon: const Icon(
+                      Icons.copy_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                     onPressed: () async {
                       await Clipboard.setData(
                         ClipboardData(text: _persistedAddress!),
@@ -285,7 +289,6 @@ class _WalletCardState extends State<WalletCard> {
                     label: const Text('Disconnect wallet'),
                   ),
                 ]
-
                 // ---- Disconnected state ----
                 else ...[
                   // Mode toggle: Import vs Create
@@ -307,7 +310,8 @@ class _WalletCardState extends State<WalletCard> {
                               duration: const Duration(milliseconds: 200),
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               decoration: BoxDecoration(
-                                color: _entryMode == _WalletEntryMode.importWallet
+                                color:
+                                    _entryMode == _WalletEntryMode.importWallet
                                     ? scheme.primaryContainer
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(Radii.sm),
@@ -317,10 +321,14 @@ class _WalletCardState extends State<WalletCard> {
                                   'Import Phrase',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: _entryMode == _WalletEntryMode.importWallet
+                                    fontWeight:
+                                        _entryMode ==
+                                            _WalletEntryMode.importWallet
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    color: _entryMode == _WalletEntryMode.importWallet
+                                    color:
+                                        _entryMode ==
+                                            _WalletEntryMode.importWallet
                                         ? scheme.onPrimaryContainer
                                         : scheme.onSurfaceVariant,
                                   ),
@@ -352,10 +360,12 @@ class _WalletCardState extends State<WalletCard> {
                                   'Create New',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: _entryMode == _WalletEntryMode.createNew
+                                    fontWeight:
+                                        _entryMode == _WalletEntryMode.createNew
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    color: _entryMode == _WalletEntryMode.createNew
+                                    color:
+                                        _entryMode == _WalletEntryMode.createNew
                                         ? scheme.onPrimaryContainer
                                         : scheme.onSurfaceVariant,
                                   ),
@@ -371,126 +381,162 @@ class _WalletCardState extends State<WalletCard> {
 
                   if (_entryMode == _WalletEntryMode.createNew) ...[
                     // Generated words preview
-                    Builder(builder: (context) {
-                      _ensureGenerated();
-                      final words = _generatedPhrase!.split(' ');
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Your Recovery Phrase',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                              ),
-                              const Spacer(),
-                              TextButton.icon(
-                                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                                icon: const Icon(Icons.refresh_rounded, size: 16),
-                                label: const Text('New phrase'),
-                                onPressed: _regenerate,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: words.length,
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                              childAspectRatio: 3.2,
-                            ),
-                            itemBuilder: (context, index) => Container(
-                              decoration: BoxDecoration(
-                                color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    Builder(
+                      builder: (context) {
+                        _ensureGenerated();
+                        final words = _generatedPhrase!.split(' ');
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Your Recovery Phrase',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
                                 ),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              alignment: Alignment.centerLeft,
-                              child: Row(
-                                children: [
-                                  Text(
-                                    '${index + 1}.',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: scheme.primary,
+                                const Spacer(),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('New phrase'),
+                                  onPressed: _regenerate,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: words.length,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 8,
+                                    crossAxisSpacing: 8,
+                                    childAspectRatio: 3.2,
+                                  ),
+                              itemBuilder: (context, index) => Container(
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHighest
+                                      .withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant.withValues(
+                                      alpha: 0.5,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    words[index],
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      fontFamily: 'monospace',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '${index + 1}.',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: scheme.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      words[index],
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'monospace',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _copyGenerated,
+                              icon: Icon(
+                                _copied
+                                    ? Icons.check_circle_outline
+                                    : Icons.copy_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _copied
+                                    ? 'Copied to clipboard'
+                                    : 'Copy 12 words',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: scheme.warning.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(Radii.md),
+                                border: Border.all(
+                                  color: scheme.warning.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 18,
+                                    color: scheme.warning,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Write these 12 words down and save them in a safe place. You need them to recover your wallet.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: scheme.onSurface,
+                                        height: 1.4,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: _copyGenerated,
-                            icon: Icon(_copied ? Icons.check_circle_outline : Icons.copy_rounded, size: 18),
-                            label: Text(_copied ? 'Copied to clipboard' : 'Copy 12 words'),
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: scheme.warning.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(Radii.md),
-                              border: Border.all(color: scheme.warning.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(Icons.warning_amber_rounded, size: 18, color: scheme.warning),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Write these 12 words down and save them in a safe place. You need them to recover your wallet.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: scheme.onSurface,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          SizedBox(
-                            height: 52,
-                            child: FilledButton(
-                              onPressed: _busy ? null : () => _connectPhrase(_generatedPhrase!),
-                              child: _busy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              height: 52,
+                              child: FilledButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _connectPhrase(_generatedPhrase!),
+                                child: _busy
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Save & Connect Wallet',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 15,
+                                        ),
                                       ),
-                                    )
-                                  : const Text(
-                                      'Save & Connect Wallet',
-                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                                    ),
+                              ),
                             ),
-                          ),
-                        ],
-                      );
-                    }),
+                          ],
+                        );
+                      },
+                    ),
                   ] else ...[
                     // Import phrase
                     WordBoxPhraseInput(
@@ -514,7 +560,11 @@ class _WalletCardState extends State<WalletCard> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.shield_outlined, size: 16, color: scheme.primary),
+                          Icon(
+                            Icons.shield_outlined,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -586,7 +636,11 @@ class _BalanceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.account_balance_wallet_rounded, size: 16, color: scheme.primary),
+          Icon(
+            Icons.account_balance_wallet_rounded,
+            size: 16,
+            color: scheme.primary,
+          ),
           const SizedBox(width: 8),
           Text(
             'Balance: $text',
@@ -601,7 +655,10 @@ class _BalanceRow extends StatelessWidget {
             SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
             )
           else
             InkWell(
@@ -609,7 +666,11 @@ class _BalanceRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(99),
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: Icon(Icons.refresh_rounded, size: 16, color: scheme.onSurfaceVariant),
+                child: Icon(
+                  Icons.refresh_rounded,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -690,12 +751,9 @@ class WalletScreen extends StatelessWidget {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            WalletCard(wallet: wallet),
-          ],
+          children: [WalletCard(wallet: wallet)],
         ),
       ),
     );
   }
 }
-

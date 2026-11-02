@@ -1,9 +1,12 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../api/models.dart';
 import '../api/televoris_api.dart';
 import '../state/workspace_controller.dart';
+import '../theme.dart';
 import 'account_screen.dart';
 import 'history_screen.dart';
 import 'plans_screen.dart';
@@ -80,15 +83,7 @@ class _HomeShellState extends State<HomeShell> {
               AccountScreen(key: _account),
             ],
           ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  width: 0.5,
-                ),
-              ),
-            ),
+          bottomNavigationBar: _FloatingBar(
             child: NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: _select,
@@ -114,11 +109,58 @@ class _HomeShellState extends State<HomeShell> {
                   label: 'Preferences',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
                   label: 'Profile',
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Frosted, rounded container that floats the navigation bar above the page.
+class _FloatingBar extends StatelessWidget {
+  const _FloatingBar({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(26);
+    return ColoredBox(
+      color: scheme.surface,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: scheme.lift,
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.glass,
+                    borderRadius: radius,
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  // The bar's own safe-area inset is already handled above.
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: child,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

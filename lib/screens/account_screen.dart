@@ -149,7 +149,7 @@ class AccountScreenState extends State<AccountScreen> {
                           sub?.plan?.name ?? 'Free',
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                        if (sub?.plan != null) ...[ 
+                        if (sub?.plan != null) ...[
                           const SizedBox(width: 8),
                           Icon(
                             Icons.currency_bitcoin,
@@ -172,7 +172,7 @@ class AccountScreenState extends State<AccountScreen> {
                       ),
                     const SizedBox(height: 20),
                     Text(
-                      '${ limit > 0 && used > limit ? limit : used} / ${limit > 0 ? limit : '∞'} videos used',
+                      '${limit > 0 && used > limit ? limit : used} / ${limit > 0 ? limit : '∞'} videos used',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -395,7 +395,7 @@ class _ProfileHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: scheme.brandGradient,
+        gradient: scheme.heroGradient,
         borderRadius: BorderRadius.circular(Radii.lg),
         boxShadow: [
           BoxShadow(
@@ -448,11 +448,16 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                     if (user.isAdmin)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.25),
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.4),
+                          ),
                         ),
                         child: const Text(
                           'ADMIN',

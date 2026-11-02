@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:televoris/api/api_client.dart';
 import 'package:televoris/api/televoris_api.dart';
 import 'package:televoris/main.dart';
+import 'package:televoris/screens/splash_screen.dart';
 import 'package:televoris/screens/workspace/workspace_screen.dart';
 import 'package:televoris/state/auth_controller.dart';
 import 'package:televoris/state/onboarding_controller.dart';
@@ -46,6 +47,58 @@ Future<void> pressBack(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('splash plays first, then hands over to log in', (tester) async {
+    final client = MockClient((_) async => http.Response('{}', 404));
+    final auth = AuthController(TelevorisApi(ApiClient(client: client)))
+      ..status = AuthStatus.signedOut;
+    final onboarding = OnboardingController()
+      ..loaded = true
+      ..seen = true;
+    await tester.pumpWidget(
+      TelevorisApp(
+        api: auth.api,
+        auth: auth,
+        theme: ThemeController(),
+        onboarding: onboarding,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('splash holds until the session has been restored', (
+    tester,
+  ) async {
+    final client = MockClient((_) async => http.Response('{}', 404));
+    final auth = AuthController(TelevorisApi(ApiClient(client: client)));
+    final onboarding = OnboardingController()
+      ..loaded = true
+      ..seen = true;
+    await tester.pumpWidget(
+      TelevorisApp(
+        api: auth.api,
+        auth: auth,
+        theme: ThemeController(),
+        onboarding: onboarding,
+      ),
+    );
+    // Well past the intro, but still loading: the splash stays.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    auth.status = AuthStatus.signedOut;
+    // Simulates restore() finishing without a saved session.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    auth.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
   testWidgets('back from sign-up returns to log in', (tester) async {
     await pumpApp(tester);
     expect(find.text('Welcome back'), findsOneWidget);

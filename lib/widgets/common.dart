@@ -21,11 +21,15 @@ class Wordmark extends StatelessWidget {
 
 /// The mark alone, on a white rounded tile so the purple reads on dark backgrounds.
 class LogoTile extends StatelessWidget {
-  const LogoTile({super.key, this.size = 36});
+  const LogoTile({super.key, this.size = 36, this.glow = false});
   final double size;
+
+  /// Adds a soft brand-coloured halo, for hero placements.
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: size,
       height: size,
@@ -33,6 +37,17 @@ class LogoTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        boxShadow: glow
+            ? [
+                ...scheme.glow(size / 72),
+                BoxShadow(
+                  color: Colors.white.withValues(alpha: 0.10),
+                  blurRadius: 2,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
       child: Image.asset('assets/brand/mark.png', fit: BoxFit.contain),
     );
@@ -226,100 +241,310 @@ class LoadingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null && !loading;
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 150),
-      opacity: enabled || loading ? 1 : 0.45,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: scheme.brandGradient,
-          borderRadius: BorderRadius.circular(Radii.md),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: scheme.primary.withValues(alpha: 0.28),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
-        ),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            disabledForegroundColor: Colors.white,
-            shadowColor: Colors.transparent,
-          ),
-          onPressed: enabled ? onPressed : null,
-          child: loading
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 20),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(label, overflow: TextOverflow.ellipsis),
+    return Pressable(
+      enabled: enabled,
+      child: AnimatedOpacity(
+        duration: Motion.fast,
+        opacity: enabled || loading ? 1 : 0.45,
+        child: AnimatedContainer(
+          duration: Motion.medium,
+          curve: Motion.standard,
+          decoration: BoxDecoration(
+            gradient: scheme.brandGradient,
+            borderRadius: BorderRadius.circular(Radii.md),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: scheme.primary.withValues(alpha: 0.34),
+                      blurRadius: 22,
+                      offset: const Offset(0, 10),
                     ),
-                  ],
-                ),
+                  ]
+                : null,
+          ),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white,
+              shadowColor: Colors.transparent,
+            ),
+            onPressed: enabled ? onPressed : null,
+            child: loading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 20),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(label, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// A soft purple glow behind hero areas (walkthrough, sign-in).
+/// Aurora lighting behind hero areas (walkthrough, sign-in, Create): layered
+/// brand-coloured glows over a faint film-grid texture.
 class GlowBackground extends StatelessWidget {
-  const GlowBackground({super.key, required this.child});
+  const GlowBackground({super.key, required this.child, this.grid = true});
   final Widget child;
+  final bool grid;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    Widget glow(Alignment at, double radius, Color c, double a) =>
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: at,
+                radius: radius,
+                colors: [
+                  c.withValues(alpha: a),
+                  c.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        );
     return Stack(
       children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.9, -1.1),
-                radius: 1.3,
-                colors: [
-                  scheme.primary.withValues(alpha: dark ? 0.30 : 0.14),
-                  scheme.surface.withValues(alpha: 0),
-                ],
+        glow(
+          const Alignment(0.95, -1.15),
+          1.25,
+          scheme.primary,
+          dark ? 0.34 : 0.16,
+        ),
+        glow(
+          const Alignment(-1.25, 1.05),
+          1.05,
+          Brand.magenta,
+          dark ? 0.12 : 0.07,
+        ),
+        glow(
+          const Alignment(-0.9, -0.6),
+          0.8,
+          Brand.indigo,
+          dark ? 0.10 : 0.05,
+        ),
+        if (grid)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ShaderMask(
+                // Fade the grid out towards the bottom so content stays clean.
+                shaderCallback: (r) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.white, Colors.transparent],
+                  stops: [0, 0.6],
+                ).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: CustomPaint(
+                  painter: _GridPainter(
+                    scheme.onSurface.withValues(alpha: dark ? 0.045 : 0.05),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(-1.2, 1.1),
-                radius: 1.1,
-                colors: [
-                  const Color(0xFFA855F7).withValues(alpha: dark ? 0.14 : 0.07),
-                  scheme.surface.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ),
         child,
       ],
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  const _GridPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 32.0;
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var x = 0.0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
+    }
+    for (var y = 0.0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.color != color;
+}
+
+/// Shrinks its child slightly while pressed: tactile feedback without
+/// stealing the tap from the button underneath.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, this.enabled = true});
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (widget.enabled && v != _down) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: Motion.fast,
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Fades and lifts its child into place once, after [delay]. Use a growing
+/// delay down a column for a staggered entrance.
+class FadeSlideIn extends StatefulWidget {
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.offset = 18,
+    this.duration = Motion.slow,
+  });
+  final Widget child;
+  final Duration delay;
+  final double offset;
+  final Duration duration;
+
+  @override
+  State<FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
+  // The delay is part of the same timeline (no timers), so it can't fire
+  // after dispose.
+  late final _c = AnimationController(
+    vsync: this,
+    duration: widget.delay + widget.duration,
+  );
+  late final _t = CurvedAnimation(
+    parent: _c,
+    curve: Interval(
+      widget.delay.inMicroseconds / _c.duration!.inMicroseconds,
+      1,
+      curve: Motion.enter,
+    ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect the system "reduce motion" setting.
+    if (MediaQuery.of(context).disableAnimations) _c.value = 1;
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _t,
+      child: widget.child,
+      builder: (context, child) => Opacity(
+        opacity: _t.value,
+        child: Transform.translate(
+          offset: Offset(0, widget.offset * (1 - _t.value)),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// A frosted, softly lifted panel for content that floats over the aurora.
+class GlassPanel extends StatelessWidget {
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.radius = Radii.xl,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: scheme.glass,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: scheme.outlineVariant),
+        boxShadow: scheme.lift,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Text painted with the brand gradient, for a highlighted word in a headline.
+class GradientText extends StatelessWidget {
+  const GradientText(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (r) => LinearGradient(
+        colors: dark
+            ? const [Color(0xFFB794FF), Brand.magenta]
+            : const [Color(0xFF5B21B6), Color(0xFFC026D3)],
+      ).createShader(r),
+      child: Text(text, style: style),
     );
   }
 }

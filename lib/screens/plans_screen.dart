@@ -101,10 +101,7 @@ class PlansScreenState extends State<PlansScreen> {
                 catalog.canPay
                     ? 'Plans are billed in SOL. Your plan activates as soon as payment is confirmed.'
                     : 'Payments are switched off right now. Please check back later.',
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
               const SizedBox(height: 16),
               for (final p in catalog.plans)

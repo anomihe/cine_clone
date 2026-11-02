@@ -36,6 +36,7 @@ class PaymentSheet extends StatefulWidget {
 }
 
 enum _Mode { keyPhrase, manual }
+
 enum _Stage { idle, connecting, signing, confirming, activating }
 
 class _PaymentSheetState extends State<PaymentSheet> {
@@ -168,9 +169,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
         _error = e.status == 409
             ? 'This transaction has already been used for a payment.'
             : 'The payment could not be verified on-chain. '
-                'Please send ${widget.plan.price} SOL manually to '
-                '${_short(widget.catalog.destinationAddress)} '
-                'then paste the transaction hash in the Manual tab.';
+                  'Please send ${widget.plan.price} SOL manually to '
+                  '${_short(widget.catalog.destinationAddress)} '
+                  'then paste the transaction hash in the Manual tab.';
       });
     }
   }
@@ -180,7 +181,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
   Future<void> _verifyPasted() async {
     final hash = _hashCtrl.text.trim();
     if (hash.length < 20) {
-      setState(() => _error = 'Paste the full transaction hash from your wallet.');
+      setState(
+        () => _error = 'Paste the full transaction hash from your wallet.',
+      );
       return;
     }
     setState(() {
@@ -189,9 +192,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
     });
     try {
       final res = await context.read<TelevorisApi>().verifyPayment(
-            widget.plan.id,
-            hash,
-          );
+        widget.plan.id,
+        hash,
+      );
       if (mounted) Navigator.of(context).pop(res);
     } catch (e) {
       _fail(e);
@@ -246,12 +249,12 @@ class _PaymentSheetState extends State<PaymentSheet> {
   // ── labels
 
   String get _stageLabel => switch (_stage) {
-        _Stage.connecting => 'Approve the connection in your wallet',
-        _Stage.signing => 'Signing payment…',
-        _Stage.confirming => 'Waiting for Solana to confirm',
-        _Stage.activating => 'Activating your plan',
-        _Stage.idle => '',
-      };
+    _Stage.connecting => 'Approve the connection in your wallet',
+    _Stage.signing => 'Signing payment…',
+    _Stage.confirming => 'Waiting for Solana to confirm',
+    _Stage.activating => 'Activating your plan',
+    _Stage.idle => '',
+  };
 
   static String _short(String a) =>
       a.length > 12 ? '${a.substring(0, 4)}…${a.substring(a.length - 4)}' : a;
@@ -263,7 +266,9 @@ class _PaymentSheetState extends State<PaymentSheet> {
     final scheme = Theme.of(context).colorScheme;
     final plan = widget.plan;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: SafeArea(
@@ -283,9 +288,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
                         children: [
                           Text(
                             'Buy ${plan.name}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
+                            style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 4),
@@ -298,7 +301,10 @@ class _PaymentSheetState extends State<PaymentSheet> {
                     ),
                     // Price chip
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         gradient: scheme.brandGradient,
                         borderRadius: BorderRadius.circular(Radii.sm),
@@ -336,13 +342,23 @@ class _PaymentSheetState extends State<PaymentSheet> {
                       label: 'Connected Wallet',
                       icon: Icons.vpn_key_outlined,
                       selected: _mode == _Mode.keyPhrase,
-                      onTap: _busy ? null : () => setState(() { _mode = _Mode.keyPhrase; _error = null; }),
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                              _mode = _Mode.keyPhrase;
+                              _error = null;
+                            }),
                     ),
                     _ModeTab(
                       label: 'Any Wallet App',
                       icon: Icons.account_balance_wallet_outlined,
                       selected: _mode == _Mode.manual,
-                      onTap: _busy ? null : () => setState(() { _mode = _Mode.manual; _error = null; }),
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                              _mode = _Mode.manual;
+                              _error = null;
+                            }),
                     ),
                   ],
                 ),
@@ -409,8 +425,11 @@ class _PaymentSheetState extends State<PaymentSheet> {
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Icon(Icons.account_balance_wallet,
-                                        size: 13, color: scheme.primary),
+                                    Icon(
+                                      Icons.account_balance_wallet,
+                                      size: 13,
+                                      color: scheme.primary,
+                                    ),
                                     const SizedBox(width: 4),
                                     Text(
                                       _kpBalance == null
@@ -424,10 +443,14 @@ class _PaymentSheetState extends State<PaymentSheet> {
                                     if (_kpBalance != null) ...[
                                       const SizedBox(width: 4),
                                       InkWell(
-                                        onTap: () => _fetchBalance(_savedAddress!),
+                                        onTap: () =>
+                                            _fetchBalance(_savedAddress!),
                                         borderRadius: BorderRadius.circular(99),
-                                        child: Icon(Icons.refresh_rounded,
-                                            size: 13, color: scheme.onSurfaceVariant),
+                                        child: Icon(
+                                          Icons.refresh_rounded,
+                                          size: 13,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ],
                                   ],
@@ -504,7 +527,6 @@ class _PaymentSheetState extends State<PaymentSheet> {
                     ),
                   ],
                 ]
-
                 // ── Direct Transfer from Any Wallet ─────────────────────────
                 else ...[
                   _Step(
@@ -625,7 +647,9 @@ class _ModeTab extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                color: selected
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -635,7 +659,9 @@ class _ModeTab extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
               ),

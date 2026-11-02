@@ -6,6 +6,7 @@ import 'api/televoris_api.dart';
 import 'screens/auth/auth_screens.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/splash_screen.dart';
 import 'state/auth_controller.dart';
 import 'state/onboarding_controller.dart';
 import 'state/theme_controller.dart';
@@ -75,6 +76,7 @@ class _AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<_AuthGate> {
   AuthStatus? _last;
+  bool _introDone = false;
 
   @override
   Widget build(BuildContext context) {
@@ -87,9 +89,27 @@ class _AuthGateState extends State<_AuthGate> {
       });
     }
     _last = status;
+    final ready =
+        status == AuthStatus.signedIn ||
+        (status == AuthStatus.signedOut && onboarding.loaded);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 520),
+      switchInCurve: Motion.enter,
+      switchOutCurve: Curves.easeIn,
+      // The incoming screen settles from a slight zoom as the splash fades.
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(
+          scale: Tween(begin: 1.04, end: 1.0).animate(anim),
+          child: child,
+        ),
+      ),
       child: switch (status) {
+        _ when !_introDone => SplashScreen(
+          key: const ValueKey('splash'),
+          ready: ready,
+          onFinished: () => setState(() => _introDone = true),
+        ),
         AuthStatus.loading => const _Splash(),
         AuthStatus.signedOut when !onboarding.loaded => const _Splash(),
         AuthStatus.signedOut when !onboarding.seen => OnboardingScreen(
@@ -103,11 +123,16 @@ class _AuthGateState extends State<_AuthGate> {
   }
 }
 
+/// Fallback while state settles after the intro (normally never seen).
 class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: LogoTile(size: 72)));
+    return const Scaffold(
+      body: GlowBackground(
+        child: Center(child: LogoTile(size: 72, glow: true)),
+      ),
+    );
   }
 }
