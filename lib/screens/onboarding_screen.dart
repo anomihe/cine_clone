@@ -3,42 +3,55 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class _Page {
-  const _Page(this.icon, this.title, this.body, this.tags);
-  final IconData icon;
+class _OnboardingItem {
+  const _OnboardingItem({
+    required this.imageAsset,
+    required this.step,
+    required this.title,
+    required this.subtitle,
+    required this.tags,
+    required this.accentColor,
+  });
+
+  final String imageAsset;
+  final String step;
   final String title;
-  final String body;
+  final String subtitle;
   final List<String> tags;
+  final Color accentColor;
 }
 
-const _pages = [
-  _Page(
-    Icons.chat_bubble_outline,
-    'Start with an idea',
-    'Tell Televoris what your video is about. Chat it through until the idea feels right.',
-    ['Chat', 'Brainstorm'],
+const _items = [
+  _OnboardingItem(
+    imageAsset: 'assets/onboarding/onboarding_1_idea.jpg',
+    step: '01 / 03',
+    title: 'Spark Your Cinematic Vision',
+    subtitle:
+        'Tell Televoris what you envision. Brainstorm and refine concepts with conversational AI until the story feels unforgettable.',
+    tags: ['AI Brainstorm', 'Storyboards', 'Concept Art'],
+    accentColor: Brand.violet,
   ),
-  _Page(
-    Icons.description_outlined,
-    'Get a script',
-    'Televoris writes a scene-by-scene script. Edit any scene and your changes save as you type.',
-    ['Scenes', 'Autosave'],
+  _OnboardingItem(
+    imageAsset: 'assets/onboarding/onboarding_2_script.jpg',
+    step: '02 / 03',
+    title: 'Scene-by-Scene Screenplays',
+    subtitle:
+        'Turn concepts into structured production scripts. Edit scenes, camera angles, pacing, and dialogue live with instant auto-save.',
+    tags: ['Smart Script', 'Camera Cuts', 'Live Editing'],
+    accentColor: Color(0xFFB388FF),
   ),
-  _Page(
-    Icons.movie_creation_outlined,
-    'Make the video',
-    'Pick portrait or landscape and a length, then watch each scene render. Save or share it when it is done.',
-    ['16:9', '9:16', 'Audio'],
-  ),
-  _Page(
-    Icons.video_library_outlined,
-    'Keep everything',
-    'History holds every script and video. Account has your plan, payments, creative preferences and theme.',
-    ['History', 'Preferences'],
+  _OnboardingItem(
+    imageAsset: 'assets/onboarding/onboarding_3_render.jpg',
+    step: '03 / 03',
+    title: 'Direct & Render Cinema Quality',
+    subtitle:
+        'Choose cinematic 16:9 or vertical 9:16 reels. Watch your scenes render into photorealistic video ready to export and share.',
+    tags: ['4K Cinema', '16:9 & 9:16', 'One-Click Export'],
+    accentColor: Brand.violetHover,
   ),
 ];
 
-/// A short swipeable tour of the app, shown on first launch and from Account.
+/// A premium, immersive onboarding experience showcasing realistic AI cinema imagery.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
   final VoidCallback onDone;
@@ -48,10 +61,10 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final _controller = PageController();
+  final PageController _controller = PageController();
   int _page = 0;
 
-  bool get _last => _page == _pages.length - 1;
+  bool get _isLast => _page == _items.length - 1;
 
   @override
   void dispose() {
@@ -60,223 +73,393 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _next() {
-    if (_last) {
+    if (_isLast) {
       widget.onDone();
     } else {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = dark ? Brand.ink : const Color(0xFF0F0B18);
+
     return PopScope(
-      // Back steps to the previous page before leaving the tour.
       canPop: _page == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _controller.previousPage(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
           );
         }
       },
       child: Scaffold(
-        body: GlowBackground(
-          child: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
-                  child: Row(
-                    children: [
-                      const Wordmark(height: 24),
-                      const Spacer(),
-                      if (!_last)
-                        TextButton(
-                          onPressed: widget.onDone,
-                          child: const Text('Skip'),
-                        ),
+        backgroundColor: bg,
+        body: Stack(
+          children: [
+            // Ambient background glow tailored to the current slide accent
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 600),
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.35),
+                    radius: 1.1,
+                    colors: [
+                      _items[_page].accentColor.withValues(alpha: 0.22),
+                      Brand.purple.withValues(alpha: 0.08),
+                      Colors.transparent,
                     ],
+                    stops: const [0.0, 0.55, 1.0],
                   ),
                 ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: _pages.length,
-                    onPageChanged: (i) => setState(() => _page = i),
-                    itemBuilder: (context, i) => _PageBody(
-                      page: _pages[i],
-                      index: i,
-                      count: _pages.length,
+              ),
+            ),
+
+            SafeArea(
+              child: Column(
+                children: [
+                  // Top Navigation Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 10, 18, 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Wordmark(height: 24),
+                        if (!_isLast)
+                          TextButton(
+                            onPressed: widget.onDone,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white.withValues(alpha: 0.65),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              backgroundColor: Colors.white.withValues(alpha: 0.06),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'Skip',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 36),
+                      ],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _pages.length; i++)
+
+                  // Carousel
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: _items.length,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      itemBuilder: (context, i) => _OnboardingCard(
+                        item: _items[i],
+                        isActive: i == _page,
+                      ),
+                    ),
+                  ),
+
+                  // Bottom Controls (Indicators & Next/Get Started Button)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                    child: Row(
+                      children: [
+                        // Smooth glowing page indicators
+                        Row(
+                          children: List.generate(_items.length, (i) {
+                            final selected = i == _page;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 350),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.only(right: 8),
+                              width: selected ? 28 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? _items[_page].accentColor
+                                    : Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(4),
+                                boxShadow: selected
+                                    ? [
+                                        BoxShadow(
+                                          color: _items[_page].accentColor.withValues(alpha: 0.6),
+                                          blurRadius: 8,
+                                          spreadRadius: 1,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            );
+                          }),
+                        ),
+
+                        const Spacer(),
+
+                        // Primary Action Button
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOut,
-                          margin: const EdgeInsets.only(right: 6),
-                          width: i == _page ? 24 : 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: i == _page
-                                ? scheme.primary
-                                : scheme.outline.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(4),
+                          child: ElevatedButton(
+                            onPressed: _next,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Brand.violetHover,
+                              foregroundColor: Colors.white,
+                              elevation: 8,
+                              shadowColor: Brand.violet.withValues(alpha: 0.6),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: _isLast ? 28 : 22,
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _isLast ? 'Get Started' : 'Next',
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                                
+                              ],
+                            ),
                           ),
                         ),
-                      const Spacer(),
-                      SizedBox(
-                        width: 168,
-                        child: LoadingButton(
-                          label: _last ? 'Get started' : 'Next',
-                          icon: _last ? null : Icons.arrow_forward_rounded,
-                          onPressed: _next,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _PageBody extends StatelessWidget {
-  const _PageBody({
-    required this.page,
-    required this.index,
-    required this.count,
+class _OnboardingCard extends StatelessWidget {
+  const _OnboardingCard({
+    required this.item,
+    required this.isActive,
   });
-  final _Page page;
-  final int index;
-  final int count;
+
+  final _OnboardingItem item;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
     return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
+      builder: (context, constraints) {
+        final screenHeight = constraints.maxHeight;
+        final imageHeight = (screenHeight * 0.44).clamp(180.0, 320.0);
+
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Hero Image Card with Cinematic Aspect & Glow
               Center(
-                child: _Hero(icon: page.icon, tags: page.tags),
-              ),
-              const SizedBox(height: 48),
-              Text(
-                '${(index + 1).toString().padLeft(2, '0')} / ${count.toString().padLeft(2, '0')}',
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                  fontSize: 13,
+                child: Container(
+                  height: imageHeight,
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: item.accentColor.withValues(alpha: 0.28),
+                        blurRadius: 32,
+                        offset: const Offset(0, 12),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(21),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // The realistic AI generated image
+                        Image.asset(
+                          item.imageAsset,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: Brand.surface2,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.movie_creation_outlined,
+                                color: Brand.violet,
+                                size: 48,
+                              ),
+                            );
+                          },
+                        ),
+
+                        // Soft cinematic vignette overlays
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.20),
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.60),
+                              ],
+                              stops: const [0.0, 0.4, 1.0],
+                            ),
+                          ),
+                        ),
+
+                        // Step badge over image (top-left)
+                        Positioned(
+                          top: 14,
+                          left: 14,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: item.accentColor,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: item.accentColor,
+                                        blurRadius: 6,
+                                        spreadRadius: 1,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  item.step,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(page.title, style: text.headlineMedium),
-              const SizedBox(height: 12),
+
+              const SizedBox(height: 24),
+
+              // Tags
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: item.tags.map((tag) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Text(
+                      tag,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Title
               Text(
-                page.body,
-                style: text.bodyLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 17,
-                  height: 1.5,
+                item.title,
+                style: const TextStyle(
+                  fontFamily: Brand.display,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  height: 1.22,
+                  color: Colors.white,
+                  letterSpacing: -0.4,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Subtitle
+              Text(
+                item.subtitle,
+                style: TextStyle(
+                  fontFamily: Brand.body,
+                  fontSize: 15,
+                  height: 1.55,
+                  color: Colors.white.withValues(alpha: 0.72),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Gradient tile with the page icon, framed by soft rings and floating tags.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.icon, required this.tags});
-  final IconData icon;
-  final List<String> tags;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget ring(double size, double alpha) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: scheme.primary.withValues(alpha: alpha)),
-      ),
-    );
-    Widget tag(String t) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Text(
-        t,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-      ),
-    );
-    return SizedBox(
-      width: 260,
-      height: 240,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ring(236, 0.10),
-          ring(176, 0.18),
-          Container(
-            width: 116,
-            height: 116,
-            decoration: BoxDecoration(
-              gradient: scheme.brandGradient,
-              borderRadius: BorderRadius.circular(Radii.xl + 4),
-              boxShadow: [
-                BoxShadow(
-                  color: scheme.primary.withValues(alpha: 0.40),
-                  blurRadius: 36,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-            child: Icon(icon, size: 52, color: Colors.white),
-          ),
-          if (tags.isNotEmpty)
-            Positioned(top: 18, right: 4, child: tag(tags[0])),
-          if (tags.length > 1)
-            Positioned(bottom: 22, left: 0, child: tag(tags[1])),
-          if (tags.length > 2)
-            Positioned(bottom: 2, right: 26, child: tag(tags[2])),
-        ],
-      ),
+        );
+      },
     );
   }
 }

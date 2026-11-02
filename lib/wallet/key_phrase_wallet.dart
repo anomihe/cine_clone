@@ -76,6 +76,8 @@ class KeyPhraseWalletSession {
   final String maskedPhrase;
   final String _phrase;
 
+  String get rawPhrase => _phrase;
+
   /// Connect (derive address) from a raw phrase string.
   /// Throws [FormatException] if the phrase is invalid.
   static KeyPhraseWalletSession connect(String raw) {
@@ -112,19 +114,34 @@ class KeyPhraseWalletStore {
   Future<void> save(KeyPhraseWalletSession session) async {
     await _storage.write(
       key: _storageKey,
-      value: '${session.address}|${session.maskedPhrase}',
+      value: '${session.address}|${session.maskedPhrase}|${session.rawPhrase}',
     );
   }
 
-  /// Returns a partial session (address + maskedPhrase, no signing capability).
+  /// Returns the full active signing session if persisted.
+  Future<KeyPhraseWalletSession?> loadSession() async {
+    final raw = await _storage.read(key: _storageKey);
+    if (raw == null) return null;
+    final parts = raw.split('|');
+    if (parts.length >= 3 && parts[2].isNotEmpty) {
+      try {
+        return KeyPhraseWalletSession.connect(parts[2]);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /// Returns a partial session (address + maskedPhrase, fallback if unencrypted).
   Future<WalletAddressInfo?> load() async {
     final raw = await _storage.read(key: _storageKey);
     if (raw == null) return null;
-    final idx = raw.indexOf('|');
-    if (idx < 0) return null;
+    final parts = raw.split('|');
+    if (parts.isEmpty || parts[0].isEmpty) return null;
     return WalletAddressInfo(
-      address: raw.substring(0, idx),
-      maskedPhrase: raw.substring(idx + 1),
+      address: parts[0],
+      maskedPhrase: parts.length > 1 ? parts[1] : '*** ***',
     );
   }
 

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../utils/app_logger.dart';
 
 /// A failed API call, with a message that is safe to show to people.
 class ApiException implements Exception {
@@ -139,24 +140,53 @@ class ApiClient {
       request.body = jsonEncode(body);
     }
 
+    AppLogger.httpRequest(
+      method: method,
+      uri: request.url,
+      headers: request.headers,
+      body: body,
+    );
+    final stopwatch = Stopwatch()..start();
+
     final http.Response res;
     try {
       res = await http.Response.fromStream(
         await _http.send(request).timeout(AppConfig.requestTimeout),
       );
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      stopwatch.stop();
+      AppLogger.httpError(
+        method: method,
+        uri: request.url,
+        duration: stopwatch.elapsed,
+        error: 'TimeoutException: The request took too long.',
+      );
       throw ApiException(
         0,
         'NETWORK_ERROR',
         'The request took too long. Please try again.',
       );
-    } on SocketException {
+    } on SocketException catch (e) {
+      stopwatch.stop();
+      AppLogger.httpError(
+        method: method,
+        uri: request.url,
+        duration: stopwatch.elapsed,
+        error: 'SocketException: $e',
+      );
       throw ApiException(
         0,
         'NETWORK_ERROR',
         'We could not reach Televoris. Check your connection and try again.',
       );
-    } on http.ClientException {
+    } on http.ClientException catch (e) {
+      stopwatch.stop();
+      AppLogger.httpError(
+        method: method,
+        uri: request.url,
+        duration: stopwatch.elapsed,
+        error: 'ClientException: $e',
+      );
       throw ApiException(
         0,
         'NETWORK_ERROR',
@@ -164,7 +194,17 @@ class ApiClient {
       );
     }
 
+    stopwatch.stop();
     final decoded = _decode(res.bodyBytes);
+
+    AppLogger.httpResponse(
+      method: method,
+      uri: request.url,
+      statusCode: res.statusCode,
+      duration: stopwatch.elapsed,
+      body: decoded,
+    );
+
     if (res.statusCode < 200 || res.statusCode >= 300) {
       final error = ApiException.fromResponse(res.statusCode, decoded);
       if (error.isUnauthorized && !anonymous) onUnauthorized?.call();
@@ -175,18 +215,43 @@ class ApiClient {
 
   /// Downloads raw bytes, such as a finished video.
   Future<Uint8List> bytes(String path) async {
+    final targetUri = uri(path);
+    AppLogger.httpRequest(
+      method: 'GET',
+      uri: targetUri,
+      headers: authHeaders(),
+    );
+    final stopwatch = Stopwatch()..start();
+
     final http.Response res;
     try {
       res = await _http
-          .get(uri(path), headers: authHeaders())
+          .get(targetUri, headers: authHeaders())
           .timeout(const Duration(minutes: 5));
-    } on Exception {
+    } on Exception catch (e) {
+      stopwatch.stop();
+      AppLogger.httpError(
+        method: 'GET',
+        uri: targetUri,
+        duration: stopwatch.elapsed,
+        error: e,
+      );
       throw ApiException(
         0,
         'NETWORK_ERROR',
         'The download did not finish. Check your connection and try again.',
       );
     }
+
+    stopwatch.stop();
+    AppLogger.httpResponse(
+      method: 'GET',
+      uri: targetUri,
+      statusCode: res.statusCode,
+      duration: stopwatch.elapsed,
+      body: '${res.bodyBytes.lengthInBytes} bytes downloaded',
+    );
+
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException.fromResponse(res.statusCode, _decode(res.bodyBytes));
     }

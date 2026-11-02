@@ -49,11 +49,18 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshUser() async {
-    final fresh = await api.me();
-    user = fresh;
-    await _storage.write(key: _userKey, value: jsonEncode(fresh.toJson()));
-    notifyListeners();
+  Future<void>? _pendingRefreshUser;
+
+  Future<void> refreshUser() {
+    if (_pendingRefreshUser != null) return _pendingRefreshUser!;
+    final future = () async {
+      final fresh = await api.me();
+      user = fresh;
+      await _storage.write(key: _userKey, value: jsonEncode(fresh.toJson()));
+      notifyListeners();
+    }();
+    _pendingRefreshUser = future;
+    return future.whenComplete(() => _pendingRefreshUser = null);
   }
 
   Future<void> login(String email, String password) =>

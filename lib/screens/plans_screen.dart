@@ -11,14 +11,15 @@ import 'payments_screen.dart';
 /// Every plan on sale, opened from the Profile tab. Pops `true` after a
 /// purchase so Profile can reload the subscription.
 class PlansScreen extends StatefulWidget {
-  const PlansScreen({super.key, this.currentPlanId});
+  const PlansScreen({super.key, this.currentPlanId, this.isTab = false});
   final String? currentPlanId;
+  final bool isTab;
 
   @override
-  State<PlansScreen> createState() => _PlansScreenState();
+  State<PlansScreen> createState() => PlansScreenState();
 }
 
-class _PlansScreenState extends State<PlansScreen> {
+class PlansScreenState extends State<PlansScreen> {
   PlanCatalog? _catalog;
   String? _error;
   late String? _currentId = widget.currentPlanId;
@@ -29,6 +30,8 @@ class _PlansScreenState extends State<PlansScreen> {
     super.initState();
     _load();
   }
+
+  Future<void> refresh() => _load();
 
   Future<void> _load() async {
     final api = context.read<TelevorisApi>();
@@ -64,12 +67,15 @@ class _PlansScreenState extends State<PlansScreen> {
     final scheme = Theme.of(context).colorScheme;
     final catalog = _catalog;
     return PopScope(
-      canPop: false,
+      canPop: widget.isTab,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.of(context).pop(_bought);
+        if (!didPop && !widget.isTab) Navigator.of(context).pop(_bought);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Plans')),
+        appBar: AppBar(
+          title: const Text('Plans'),
+          automaticallyImplyLeading: !widget.isTab,
+        ),
         body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(

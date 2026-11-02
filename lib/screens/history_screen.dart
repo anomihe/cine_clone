@@ -277,7 +277,10 @@ class _VideoRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onTap: job.status == VideoStatus.completed
           ? () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => VideoDetailScreen(job: job)),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'VideoDetailScreen'),
+                builder: (_) => VideoDetailScreen(job: job),
+              ),
             )
           : null,
       child: Padding(

@@ -5,6 +5,7 @@ import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
 import '../widgets/common.dart';
 import '../widgets/word_box_phrase_input.dart';
+import 'wallet_screen.dart';
 
 /// Shortened wallet address for display.
 String _shortAddr(String a) =>
@@ -329,6 +330,7 @@ class _WalletTileState extends State<WalletTile> {
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute(
+            settings: const RouteSettings(name: 'WalletScreen'),
             builder: (_) => WalletScreen(wallet: widget.wallet),
           ),
         );
@@ -348,16 +350,6 @@ class WalletScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Wallet')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            WalletCard(wallet: wallet),
-          ],
-        ),
-      ),
-    );
+    return const DexWalletScreen();
   }
 }

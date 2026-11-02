@@ -61,6 +61,7 @@ class AccountScreenState extends State<AccountScreen> {
   Future<void> _openPlans() async {
     final bought = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'PlansScreen'),
         builder: (_) => PlansScreen(currentPlanId: _sub?.plan?.id),
       ),
     );
@@ -210,6 +211,7 @@ class AccountScreenState extends State<AccountScreen> {
                     subtitle: 'Genres, style, tone and pacing',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: 'PreferencesScreen'),
                         builder: (_) => const PreferencesScreen(),
                       ),
                     ),
@@ -229,6 +231,7 @@ class AccountScreenState extends State<AccountScreen> {
                     title: 'Payment history',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: 'PaymentHistoryScreen'),
                         builder: (_) => const PaymentHistoryScreen(),
                       ),
                     ),
