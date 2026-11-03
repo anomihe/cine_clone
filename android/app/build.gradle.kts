@@ -50,14 +50,14 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties, fall back to the debug key so
-            // `flutter run --release` still works locally. Play rejects such builds.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                logger.warn("android/key.properties not found: release build is signed with the DEBUG key.")
-                signingConfigs.getByName("debug")
+            // Never fall back to the debug key: Play rejects debug-signed uploads.
+            val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+            if (isReleaseTask && !keystorePropertiesFile.exists()) {
+                throw GradleException(
+                    "android/key.properties not found. Release builds must be signed with the upload key."
+                )
             }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
