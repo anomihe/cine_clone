@@ -1,0 +1,22 @@
+workflows:
+  android-release:
+    name: Android release (Play Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+    scripts:
+      - name: Get packages
+        script: flutter pub get
+      - name: Build release app bundle
+        script: flutter build appbundle --release
+      - name: Check the bundle is signed with the upload key
+        script: |
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | tee cert.txt
+          if ! grep -q "CN=Televoris" cert.txt; then
+            echo "app-release.aab is NOT signed with the Televoris upload key. Do not upload it."
+            exit 1
+          fi
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
