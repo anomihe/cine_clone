@@ -1,0 +1,6 @@
+# Copy to key.properties (git-ignored) and fill in. Never commit the real file.
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+# Path relative to android/app, or absolute (use forward slashes on Windows).
+storeFile=C:/Users/HP/keys/televoris-upload.jks
