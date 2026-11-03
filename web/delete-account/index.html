@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only the Televoris API may be contacted; nothing else loads. Keep connect-src in sync with API_BASE below. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.televoris.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="How to delete your Televoris account and what happens to your data.">
+<title>Delete your Televoris account</title>
+<style>
+  /* Plain help-centre page in the app's colours. Layout: one readable column. */
+  :root {
+    --bg: #F7F6FB;
+    --panel: #FFFFFF;
+    --line: #E6E3EE;
+    --text: #0E0D14;
+    --muted: #5D5B6B;
+    --brand: #5B21B6;
+    --danger: #C42B31;
+    --ok: #17803F;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #08080B; --panel: #111116; --line: #26262F; --text: #F5F4F8;
+      --muted: #9D9CAB; --brand: #B794FF; --danger: #F2555A; --ok: #3CCF7A;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; display: grid; gap: 28px; }
+  .brand { font-weight: 800; letter-spacing: .14em; color: var(--brand); font-size: 13px; }
+  h1 { font-size: clamp(28px, 6vw, 38px); line-height: 1.15; margin: 6px 0 0; letter-spacing: -.02em; text-wrap: balance; }
+  h2 { font-size: 20px; margin: 0 0 10px; }
+  p, li { color: var(--muted); }
+  p { margin: 0; }
+  strong { color: var(--text); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 12px; }
+  ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+  a { color: var(--brand); }
+  label { font-weight: 600; font-size: 14px; display: grid; gap: 6px; color: var(--text); }
+  input[type=email], input[type=password] {
+    font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text);
+  }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
+  .check input { margin-top: 5px; width: 18px; height: 18px; accent-color: var(--danger); }
+  button {
+    font: inherit; font-weight: 700; padding: 13px 18px; border-radius: 10px; border: 0;
+    background: var(--danger); color: #fff; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  form { display: grid; gap: 14px; }
+  .msg { border-radius: 10px; padding: 12px 14px; border: 1px solid; font-weight: 500; }
+  .msg.error { color: var(--danger); border-color: var(--danger); }
+  .msg.ok { color: var(--ok); border-color: var(--ok); }
+  .fine { font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">TELEVORIS</div>
+    <h1>Delete your Televoris account</h1>
+    <p style="margin-top:10px">This page explains how to permanently delete your account in the <strong>Televoris</strong> app (Android and iOS) and what happens to your data.</p>
+  </header>
+
+  <section aria-labelledby="in-app">
+    <h2 id="in-app">Option 1: In the app</h2>
+    <ol>
+      <li>Open Televoris and sign in.</li>
+      <li>Go to the <strong>Profile</strong> tab.</li>
+      <li>Scroll to <strong>Danger zone</strong> and tap <strong>Delete account</strong>.</li>
+      <li>Enter your password, tick the confirmation box and tap <strong>Delete my account</strong>.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="on-web">
+    <h2 id="on-web">Option 2: On this page</h2>
+    <p>Sign in with the email and password you use in the app. Your account is deleted as soon as you confirm. This can't be undone.</p>
+    <form id="del" novalidate>
+      <label for="email">Email
+        <input id="email" type="email" autocomplete="username" required>
+      </label>
+      <label for="password">Password
+        <input id="password" type="password" autocomplete="current-password" required>
+      </label>
+      <div class="check">
+        <input id="confirm" type="checkbox">
+        <label for="confirm" style="font-weight:500">I understand my account and data will be permanently deleted and can't be recovered.</label>
+      </div>
+      <div id="error" class="msg error" role="alert" hidden></div>
+      <button id="submit" type="submit" disabled>Delete my account</button>
+    </form>
+    <div id="done" class="msg ok" role="status" hidden>Your Televoris account has been deleted. You can uninstall the app.</div>
+  </section>
+
+  <section aria-labelledby="by-email">
+    <h2 id="by-email">Option 3: By email</h2>
+    <p>Can't sign in? Email <a class="support-link" href="#"><span class="support-email"></span></a> <strong>from the email address on your account</strong> with the subject "Delete my account". We confirm by reply and delete the account within <!-- TODO: confirm --><strong>[[N]] days</strong>.</p>
+  </section>
+
+  <section aria-labelledby="data">
+    <h2 id="data">What is deleted</h2>
+    <ul>
+      <li>Your profile: name, email address and password</li>
+      <li>Your chats, ideas and scripts</li>
+      <li>Every video you generated</li>
+      <li>Your creative preferences</li>
+      <li>Your plan and any videos left on it (unused time or videos are not refunded)</li>
+    </ul>
+    <h2 id="kept" style="margin-top:10px">What is kept, and for how long</h2>
+    <ul>
+      <!-- TODO: confirm both retention periods with whoever runs the backend before publishing. -->
+      <li><strong>Payment records</strong> (plan, amount, date and transaction ID) are kept for <strong>[[N years]]</strong> where tax and accounting law requires, then deleted.</li>
+      <li><strong>Backups</strong> containing your data are overwritten within <strong>[[N days]]</strong>.</li>
+      <li><strong>Solana payments</strong> are recorded on the public Solana blockchain. Those records are permanent and are not controlled by Televoris, so they can't be deleted.</li>
+      <li><strong>Your Solana wallet</strong> recovery phrase is stored only on your phone, never on our servers. Deleting your account in the app removes it from the phone. Save your recovery phrase first if the wallet holds funds.</li>
+    </ul>
+  </section>
+
+  <p class="fine">Questions? Contact <a class="support-link" href="#"><span class="support-email"></span></a>.</p>
+</main>
+
+<script>
+  // ---- Settings: change these, not the code below. ----
+  const API_BASE = 'https://api.televoris.com';      // also update connect-src in the CSP meta tag
+  const DELETE_PATH = '/api/v1/auth/me';             // same endpoint as the app (lib/api/televoris_api.dart)
+  const SUPPORT_EMAIL = 'SUPPORT_EMAIL@example.com'; // TODO: your real support address
+
+  for (const el of document.querySelectorAll('.support-email')) el.textContent = SUPPORT_EMAIL;
+  for (const a of document.querySelectorAll('.support-link')) {
+    a.href = 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('Delete my account');
+  }
+
+  const form = document.getElementById('del');
+  const email = document.getElementById('email');
+  const password = document.getElementById('password');
+  const confirmBox = document.getElementById('confirm');
+  const submit = document.getElementById('submit');
+  const errorBox = document.getElementById('error');
+  const done = document.getElementById('done');
+
+  confirmBox.addEventListener('change', () => { submit.disabled = !confirmBox.checked; });
+
+  function showError(text) { errorBox.textContent = text; errorBox.hidden = false; }
+
+  // The API wraps replies as { success, data } and errors as { message }.
+  async function call(method, path, body, token) {
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const res = await fetch(API_BASE + path, {
+      method, headers, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store',
+    });
+    let json = null;
+    try { json = await res.json(); } catch (_) { /* 204 or non-JSON */ }
+    return { status: res.status, ok: res.ok, data: json && 'data' in json ? json.data : json };
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorBox.hidden = true;
+    if (!email.value.trim() || !password.value) { showError('Enter your email and password.'); return; }
+    if (!confirmBox.checked) { showError('Tick the box to confirm.'); return; }
+
+    submit.disabled = true;
+    submit.textContent = 'Deleting…';
+    try {
+      const login = await call('POST', '/api/v1/auth/login', { email: email.value.trim(), password: password.value });
+      if (!login.ok) {
+        showError(login.status === 401 || login.status === 400
+          ? 'Email or password is incorrect.'
+          : 'We couldn\'t sign you in. Please try again, or email ' + SUPPORT_EMAIL + '.');
+        return;
+      }
+      const token = login.data && (login.data.accessToken || login.data.token);
+      const del = await call('DELETE', DELETE_PATH, { password: password.value }, token);
+      if (del.ok) {
+        form.hidden = true;
+        done.hidden = false;
+      } else if (del.status === 403) {
+        showError('That password is incorrect.');
+      } else if (del.status === 404 || del.status === 405) {
+        showError('Deleting from the web isn\'t available yet. Please use the app, or email ' + SUPPORT_EMAIL + '.');
+      } else {
+        showError('Your account wasn\'t deleted. Please try again, or email ' + SUPPORT_EMAIL + '.');
+      }
+    } catch (_) {
+      showError('We couldn\'t reach Televoris. Check your connection and try again, or email ' + SUPPORT_EMAIL + '.');
+    } finally {
+      password.value = '';           // never keep the password around
+      submit.textContent = 'Delete my account';
+      submit.disabled = !confirmBox.checked;
+    }
+  });
+</script>
+</body>
+</html>

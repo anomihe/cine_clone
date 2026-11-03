@@ -82,6 +82,15 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() => _clear();
 
+  /// Deletes the account on the server, then signs out and forgets the saved
+  /// session. Throws (and stays signed in) if the server refuses.
+  Future<void> deleteAccount(String password) async {
+    await api.deleteAccount(password: password);
+    // Set before signing out so the log in screen shows it straight away.
+    notice = 'Your account has been deleted.';
+    await _clear();
+  }
+
   void _expire() {
     if (status != AuthStatus.signedIn) return;
     notice = 'Your session has ended. Please log in again.';

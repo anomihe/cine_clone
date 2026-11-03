@@ -126,6 +126,13 @@ void main() {
       expect(body(), {'token': 'code123', 'newPassword': 'newpw'});
     });
 
+    test('delete account sends the password with the token', () async {
+      final api = apiWith((_) => null);
+      await api.deleteAccount(password: 'pw');
+      expectCall('DELETE', '/auth/me');
+      expect(body(), {'password': 'pw'});
+    });
+
     test('me', () async {
       final api = apiWith((_) => user);
       final me = await api.me();

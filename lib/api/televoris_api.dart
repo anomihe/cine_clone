@@ -57,6 +57,28 @@ class TelevorisApi {
     return future.whenComplete(() => _pendingMe = null);
   }
 
+  /// SAMPLE endpoint for permanently deleting the signed-in account. The
+  /// backend doesn't have this yet: confirm the real path with the backend
+  /// team and change it here only.
+  ///
+  /// Expected contract:
+  /// ```
+  /// DELETE /api/v1/auth/me
+  /// Authorization: Bearer <token>
+  /// Body: {"password": "<current password>"}
+  /// 204 No Content (or 200)  account and all its data erased
+  /// 403 Forbidden            password is wrong
+  /// 401 Unauthorized         token invalid/expired (the app signs out, so
+  ///                          never use 401 for a wrong password)
+  /// 404                      endpoint not deployed yet
+  /// ```
+  static const deleteAccountPath = '/auth/me';
+
+  /// Permanently deletes the account. The password is re-checked by the
+  /// server so a stolen, unlocked phone can't delete the account alone.
+  Future<void> deleteAccount({required String password}) =>
+      client.send('DELETE', deleteAccountPath, body: {'password': password});
+
   /* ---------------- Chat ---------------- */
 
   Future<ChatReply> chat(String message, {String? sessionId}) async =>

@@ -10,6 +10,7 @@ import '../config.dart';
 import '../state/auth_controller.dart';
 import '../widgets/common.dart';
 import '../state/theme_controller.dart';
+import 'delete_account_screen.dart';
 import 'payments_screen.dart';
 import 'plans_screen.dart';
 import 'wallet_card.dart';
@@ -317,6 +318,40 @@ class AccountScreenState extends State<AccountScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            const SectionLabel('Danger zone'),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.lg),
+                side: BorderSide(color: scheme.error.withValues(alpha: 0.35)),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                leading: IconBadge(
+                  icon: Icons.person_remove_rounded,
+                  size: 38,
+                  color: scheme.error,
+                ),
+                title: Text(
+                  'Delete account',
+                  style: TextStyle(color: scheme.error),
+                ),
+                subtitle: const Text('Permanently erase your account and data'),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const DeleteAccountScreen(),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 24),
