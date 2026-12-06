@@ -5,6 +5,7 @@ import '../../api/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../../state/theme_controller.dart';
 import '../../widgets/common.dart';
+import '../../brand.dart';
 
 /// Shared frame for the sign-in screens: logo, heading and a scrolling form.
 class _AuthFrame extends StatelessWidget {
@@ -42,12 +43,9 @@ class _AuthFrame extends StatelessWidget {
                     const FadeSlideIn(
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
-                          children: [
-                            LogoTile(size: 44, glow: true),
-                            SizedBox(width: 14),
-                            Wordmark(height: 26),
-                          ],
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wordmark(height: 40),
                         ),
                       ),
                     ),
@@ -256,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final notice = context.select<AuthController, String?>((a) => a.notice);
     return _AuthFrame(
       title: 'Welcome back',
-      subtitle: 'Sign in to your Televoris account.',
+      subtitle: 'Sign in to your ${AppBrand.name} account.',
       children: [
         Form(
           key: _form,
@@ -396,7 +394,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return _AuthFrame(
       showBack: true,
       title: 'Create your account',
-      subtitle: 'Create your Televoris account and start making videos.',
+      subtitle: 'Create your ${AppBrand.name} account and start making videos.',
       children: [
         Form(
           key: _form,

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../api/api_client.dart';
 import '../../api/models.dart';
-import '../../api/televoris_api.dart';
+import '../../api/app_api.dart';
 import '../../widgets/common.dart';
 
 /// Lists earlier chats; tapping one returns it to the workspace to continue.
@@ -18,7 +18,7 @@ class _PastChatsScreenState extends State<PastChatsScreen> {
   late Future<List<ChatSession>> _future = _load();
 
   Future<List<ChatSession>> _load() =>
-      context.read<TelevorisApi>().chatSessions();
+      context.read<AppApi>().chatSessions();
 
   Future<void> _refresh() async {
     final f = _load();

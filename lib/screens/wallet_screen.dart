@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../wallet/dex_wallet.dart';
 import '../widgets/common.dart';
+import '../brand.dart';
 
 class DexWalletScreen extends StatefulWidget {
   const DexWalletScreen({super.key, this.onOpenPlans});
@@ -56,13 +57,13 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  const Icon(Icons.key_rounded, color: Brand.violet),
+                  const Icon(Icons.key_rounded, color: Brand.accent),
                   const SizedBox(width: 8),
                   Text(
                     'Your 12-Word Recovery Phrase',
                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -121,7 +122,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(ctx),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Brand.violetHover,
+                        backgroundColor: Brand.accentStrong,
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('I Have Saved It'),
@@ -153,7 +154,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
             return Container(
               decoration: BoxDecoration(
                 color: scheme.surfaceContainer,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
                 border: Border.all(color: scheme.outlineVariant),
               ),
               padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + bottomPadding),
@@ -175,8 +178,8 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                   Text(
                     'Import Solana Seed Phrase',
                     style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -199,8 +202,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                         icon: const Icon(Icons.paste_rounded),
                         tooltip: 'Paste from clipboard',
                         onPressed: () async {
-                          final data =
-                              await Clipboard.getData(Clipboard.kTextPlain);
+                          final data = await Clipboard.getData(
+                            Clipboard.kTextPlain,
+                          );
                           if (data?.text != null) {
                             setSheetState(() => ctrl.text = data!.text!.trim());
                           }
@@ -222,15 +226,18 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                       try {
                         await context.read<DexWallet>().importWallet(phrase);
                         if (ctx.mounted) Navigator.pop(ctx);
-                        if (mounted) showMessage(context, 'Wallet imported successfully!');
+                        if (mounted)
+                          showMessage(context, 'Wallet imported successfully!');
                       } catch (e) {
                         setSheetState(() {
-                          localError = e is FormatException ? e.message : e.toString();
+                          localError = e is FormatException
+                              ? e.message
+                              : e.toString();
                         });
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Brand.violetHover,
+                      backgroundColor: Brand.accentStrong,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -278,13 +285,16 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  const Icon(Icons.arrow_downward_rounded, color: Brand.success),
+                  const Icon(
+                    Icons.arrow_downward_rounded,
+                    color: Brand.success,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Receive Solana (SOL)',
                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -322,7 +332,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                           icon: const Icon(Icons.copy_rounded, size: 16),
                           label: const Text('Copy Address'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Brand.violetHover,
+                            backgroundColor: Brand.accentStrong,
                             foregroundColor: Colors.white,
                           ),
                         ),
@@ -357,7 +367,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
             return Container(
               decoration: BoxDecoration(
                 color: scheme.surfaceContainer,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
                 border: Border.all(color: scheme.outlineVariant),
               ),
               padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + bottomPadding),
@@ -378,13 +390,16 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      const Icon(Icons.arrow_upward_rounded, color: Brand.violet),
+                      const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: Brand.accent,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'Send Solana (SOL)',
                         style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
@@ -397,8 +412,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.paste_rounded),
                         onPressed: () async {
-                          final data =
-                              await Clipboard.getData(Clipboard.kTextPlain);
+                          final data = await Clipboard.getData(
+                            Clipboard.kTextPlain,
+                          );
                           if (data?.text != null) {
                             setSheetState(
                               () => addrCtrl.text = data!.text!.trim(),
@@ -411,15 +427,18 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: amountCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Amount (SOL)',
                       hintText: '0.00',
                       suffixIcon: TextButton(
                         onPressed: () {
-                          final maxAmount =
-                              (wallet.balance - 0.000005).clamp(0.0, 999999.0);
+                          final maxAmount = (wallet.balance - 0.000005).clamp(
+                            0.0,
+                            999999.0,
+                          );
                           setSheetState(() {
                             amountCtrl.text = maxAmount.toStringAsFixed(4);
                           });
@@ -479,7 +498,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Brand.violetHover,
+                      backgroundColor: Brand.accentStrong,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -579,11 +598,12 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => _showReceiveSheet(context, wallet.address!),
+                      onPressed: () =>
+                          _showReceiveSheet(context, wallet.address!),
                       icon: const Icon(Icons.arrow_downward_rounded),
                       label: const Text('Receive SOL'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Brand.violetHover,
+                        backgroundColor: Brand.accentStrong,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -640,7 +660,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'This wallet is connected directly to Televoris. Fund your balance with SOL to unlock Creator, Pro, or Studio subscriptions in 1 tap without pasting transaction hashes.',
+                      'This wallet is connected directly to ${AppBrand.name}. Fund your balance with SOL to unlock Creator, Pro, or Studio subscriptions in 1 tap without pasting transaction hashes.',
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         fontSize: 13,
@@ -686,12 +706,17 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                     ),
                     const Divider(height: 1, indent: 56),
                     ListTile(
-                      leading: const Icon(Icons.logout_rounded, color: Brand.danger),
+                      leading: const Icon(
+                        Icons.logout_rounded,
+                        color: Brand.danger,
+                      ),
                       title: const Text(
                         'Disconnect Wallet',
                         style: TextStyle(color: Brand.danger),
                       ),
-                      subtitle: const Text('Wipes wallet keys from this device'),
+                      subtitle: const Text(
+                        'Wipes wallet keys from this device',
+                      ),
                       onTap: () async {
                         final ok = await showDialog<bool>(
                           context: context,
@@ -717,7 +742,8 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                         );
                         if (ok == true) {
                           await wallet.disconnect();
-                          if (mounted) showMessage(context, 'Wallet disconnected');
+                          if (mounted)
+                            showMessage(context, 'Wallet disconnected');
                         }
                       },
                     ),
@@ -733,10 +759,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
 }
 
 class _UnconnectedHero extends StatelessWidget {
-  const _UnconnectedHero({
-    required this.onCreate,
-    required this.onImport,
-  });
+  const _UnconnectedHero({required this.onCreate, required this.onImport});
 
   final VoidCallback onCreate;
   final VoidCallback onImport;
@@ -754,13 +777,9 @@ class _UnconnectedHero extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF28104E), Color(0xFF140827)],
+              colors: [Color(0xFF1F2A55), Color(0xFF0B1020)],
             ),
             borderRadius: BorderRadius.circular(Radii.xl),
-            border: Border.all(
-              color: Brand.violet.withValues(alpha: 0.3),
-              width: 1.2,
-            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -769,12 +788,12 @@ class _UnconnectedHero extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: Brand.violet.withValues(alpha: 0.2),
+                  color: Brand.accent.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.account_balance_wallet_rounded,
-                  color: Brand.violet,
+                  color: Brand.accent,
                   size: 26,
                 ),
               ),
@@ -790,7 +809,7 @@ class _UnconnectedHero extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Create or import your Solana wallet to manage funds and subscribe to Televoris plans directly on-chain.',
+                'Create or import your Solana wallet to manage funds and subscribe to ${AppBrand.name} plans directly on-chain.',
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.white70,
@@ -806,13 +825,14 @@ class _UnconnectedHero extends StatelessWidget {
           icon: const Icon(Icons.add_circle_outline_rounded),
           label: const Text('Create New Solana Wallet'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Brand.violetHover,
+            backgroundColor: Brand.accentStrong,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Radii.md),
             ),
             textStyle: const TextStyle(
+              fontFamily: Brand.display,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -829,6 +849,7 @@ class _UnconnectedHero extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.md),
             ),
             textStyle: const TextStyle(
+              fontFamily: Brand.display,
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -861,19 +882,12 @@ class _BalanceHeroCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF38156B),
-            Color(0xFF1B0B33),
-          ],
+          colors: [Color(0xFF1F2A55), Color(0xFF0B1020)],
         ),
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(
-          color: Brand.violet.withValues(alpha: 0.4),
-          width: 1.2,
-        ),
         boxShadow: [
           BoxShadow(
-            color: Brand.purple.withValues(alpha: 0.4),
+            color: const Color(0xFF0B1020).withValues(alpha: 0.35),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -895,7 +909,11 @@ class _BalanceHeroCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.refresh_rounded, color: Colors.white70, size: 20),
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  color: Colors.white70,
+                  size: 20,
+                ),
                 onPressed: onRefresh,
                 tooltip: 'Refresh balance',
               ),
@@ -920,9 +938,7 @@ class _BalanceHeroCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.15),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -937,7 +953,11 @@ class _BalanceHeroCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.copy_rounded, color: Colors.white70, size: 14),
+                  const Icon(
+                    Icons.copy_rounded,
+                    color: Colors.white70,
+                    size: 14,
+                  ),
                 ],
               ),
             ),
@@ -947,4 +967,3 @@ class _BalanceHeroCard extends StatelessWidget {
     );
   }
 }
-

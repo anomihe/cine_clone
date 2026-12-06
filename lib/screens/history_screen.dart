@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/video_view.dart';
@@ -41,7 +41,7 @@ class HistoryScreenState extends State<HistoryScreen> {
       _error = null;
     });
     try {
-      final entries = await context.read<TelevorisApi>().history();
+      final entries = await context.read<AppApi>().history();
       if (mounted) setState(() => _entries = entries);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
@@ -65,7 +65,7 @@ class HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final entries = _entries;
     return Scaffold(
-      appBar: AppBar(title: const Text('History')),
+      appBar: AppBar(title: const Text('Library')),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

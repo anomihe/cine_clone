@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../brand.dart';
 import '../theme.dart';
 
-/// A sleek, cinematic splash screen with glowing ambient lighting and fluid animations.
+/// Full-bleed brand gradient; the mark pops in, the name slides up after it.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.onComplete});
   final VoidCallback? onComplete;
@@ -13,52 +16,33 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scaleAnimation;
-  late final Animation<double> _fadeAnimation;
-  late final Animation<double> _textFadeAnimation;
-  late final Animation<double> _glowPulseAnimation;
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  late final Animation<double> _pop = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.0, 0.5, curve: Curves.elasticOut),
+  );
+  late final Animation<double> _spin = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic),
+  );
+  late final Animation<double> _text = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.35, 0.8, curve: Curves.easeOutCubic),
+  );
+  late final Animation<double> _blobs = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOutSine,
+  );
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
-
-    _scaleAnimation = Tween<double>(begin: 0.82, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.65, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
-      ),
-    );
-
-    _textFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.35, 0.85, curve: Curves.easeOut),
-      ),
-    );
-
-    _glowPulseAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.2, 1.0, curve: Curves.easeInOut),
-      ),
-    );
-
     _controller.forward().then((_) {
-      if (mounted && widget.onComplete != null) {
-        widget.onComplete!();
-      }
+      if (mounted) widget.onComplete?.call();
     });
   }
 
@@ -70,203 +54,145 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? Brand.ink : const Color(0xFF0F0B18);
-
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: bg,
-      body: Stack(
-        children: [
-          // Ambient cinematic glow
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _glowPulseAnimation,
+      backgroundColor: Brand.accentStrong,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: scheme.heroGradient),
+        child: Stack(
+          children: [
+            // Soft floating blobs for depth.
+            AnimatedBuilder(
+              animation: _blobs,
               builder: (context, _) {
-                final pulse = _glowPulseAnimation.value;
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.15),
-                      radius: 0.9 * pulse,
-                      colors: [
-                        Brand.purple.withValues(alpha: 0.45 * pulse),
-                        Brand.violetHover.withValues(alpha: 0.18 * pulse),
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 0.5, 1.0],
+                final t = _blobs.value;
+                return Stack(
+                  children: [
+                    _Blob(
+                      alignment: Alignment(-1.2 + 0.2 * t, -0.9),
+                      size: 320,
+                      color: Brand.pink.withValues(alpha: 0.55),
                     ),
-                  ),
+                    _Blob(
+                      alignment: Alignment(1.3 - 0.2 * t, 0.95),
+                      size: 380,
+                      color: Brand.sun.withValues(alpha: 0.35),
+                    ),
+                  ],
                 );
               },
             ),
-          ),
-
-          // Secondary subtle warm ambient bottom glow
-          Positioned(
-            bottom: -100,
-            left: 0,
-            right: 0,
-            height: 300,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.bottomCenter,
-                  radius: 1.2,
-                  colors: [
-                    Brand.violet.withValues(alpha: 0.12),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Main Logo & Branding content
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _fadeAnimation.value,
-                      child: Transform.scale(
-                        scale: _scaleAnimation.value,
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Back aura glow ring
-                      Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Brand.violet.withValues(alpha: 0.35),
-                              blurRadius: 50,
-                              spreadRadius: 8,
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Rounded glass tile
-                      Container(
-                        width: 96,
-                        height: 96,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Brand.purple.withValues(alpha: 0.5),
-                              blurRadius: 28,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          'assets/brand/mark.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Animated Wordmark and Tagline
-                AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _textFadeAnimation.value,
-                      child: Transform.translate(
-                        offset: Offset(0, 14 * (1.0 - _textFadeAnimation.value)),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Column(
-                    children: [
-                      Image.asset(
-                        'assets/brand/wordmark_light.png',
-                        height: 32,
-                        fit: BoxFit.contain,
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 16,
-                            height: 1,
-                            color: Brand.violet.withValues(alpha: 0.6),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'TURN IDEAS INTO CINEMA',
-                            style: TextStyle(
-                              fontFamily: Brand.display,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 2.5,
-                              color: Colors.white.withValues(alpha: 0.72),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 16,
-                            height: 1,
-                            color: Brand.violet.withValues(alpha: 0.6),
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) => Transform.rotate(
+                      angle: (1 - _spin.value) * -math.pi / 6,
+                      child: Transform.scale(scale: _pop.value, child: child),
+                    ),
+                    child: Container(
+                      width: 108,
+                      height: 108,
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1A1426),
+                        borderRadius: BorderRadius.circular(32),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF6B0A2C,
+                            ).withValues(alpha: 0.45),
+                            blurRadius: 40,
+                            offset: const Offset(0, 18),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Bottom subtle loading pulse
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 48,
-            child: Center(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  return Opacity(
-                    opacity: _textFadeAnimation.value * 0.7,
-                    child: SizedBox(
-                      width: 36,
-                      height: 3,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          backgroundColor: Colors.white.withValues(alpha: 0.1),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Brand.violet,
-                          ),
-                        ),
+                      child: Image.asset(
+                        'assets/brand/mark.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(height: 28),
+                  AnimatedBuilder(
+                    animation: _text,
+                    builder: (context, child) => Opacity(
+                      opacity: _text.value,
+                      child: Transform.translate(
+                        offset: Offset(0, 24 * (1 - _text.value)),
+                        child: child,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          AppBrand.name,
+                          style: TextStyle(
+                            fontFamily: Brand.display,
+                            fontSize: 44,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.4,
+                            height: 1,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(40),
+                          ),
+                          child: const Text(
+                            AppBrand.tagline,
+                            style: TextStyle(
+                              fontFamily: Brand.body,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
+class _Blob extends StatelessWidget {
+  const _Blob({
+    required this.alignment,
+    required this.size,
+    required this.color,
+  });
+  final Alignment alignment;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      ),
+    );
+  }
+}

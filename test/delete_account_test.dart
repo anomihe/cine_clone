@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
-import 'package:televoris/api/api_client.dart';
-import 'package:televoris/api/televoris_api.dart';
-import 'package:televoris/screens/delete_account_screen.dart';
-import 'package:televoris/state/auth_controller.dart';
-import 'package:televoris/theme.dart';
-import 'package:televoris/wallet/dex_wallet.dart';
+import 'package:cineqo/api/api_client.dart';
+import 'package:cineqo/api/app_api.dart';
+import 'package:cineqo/screens/delete_account_screen.dart';
+import 'package:cineqo/state/auth_controller.dart';
+import 'package:cineqo/theme.dart';
+import 'package:cineqo/wallet/dex_wallet.dart';
 
 void main() {
   late List<http.Request> sent;
@@ -27,7 +27,7 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
-    final api = TelevorisApi(
+    final api = AppApi(
       ApiClient(client: client, baseUrl: 'https://api.test'),
     )..client.token = 'tok';
     final auth = AuthController(api)..status = AuthStatus.signedIn;

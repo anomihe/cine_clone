@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'api/api_client.dart';
-import 'api/televoris_api.dart';
+import 'api/app_api.dart';
 import 'screens/auth/auth_screens.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
@@ -14,16 +14,17 @@ import 'state/theme_controller.dart';
 import 'theme.dart';
 import 'wallet/dex_wallet.dart';
 import 'widgets/common.dart';
+import 'brand.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final api = TelevorisApi(ApiClient());
+  final api = AppApi(ApiClient());
   final auth = AuthController(api)..restore();
   final theme = ThemeController()..load();
   final onboarding = OnboardingController()..load();
   final wallet = DexWallet()..load();
   runApp(
-    TelevorisApp(
+    MainApp(
       api: api,
       auth: auth,
       theme: theme,
@@ -33,8 +34,8 @@ void main() {
   );
 }
 
-class TelevorisApp extends StatelessWidget {
-  const TelevorisApp({
+class MainApp extends StatelessWidget {
+  const MainApp({
     super.key,
     required this.api,
     required this.auth,
@@ -43,7 +44,7 @@ class TelevorisApp extends StatelessWidget {
     required this.wallet,
   });
 
-  final TelevorisApi api;
+  final AppApi api;
   final AuthController auth;
   final ThemeController theme;
   final OnboardingController onboarding;
@@ -61,7 +62,7 @@ class TelevorisApp extends StatelessWidget {
       ],
       child: Consumer<ThemeController>(
         builder: (context, theme, _) => MaterialApp(
-          title: 'Televoris',
+          title: AppBrand.name,
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),

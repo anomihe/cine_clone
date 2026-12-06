@@ -1,11 +1,11 @@
 {
-    "name": "Televoris",
-    "short_name": "Televoris",
+    "name": "CINEQO AI",
+    "short_name": "CINEQO AI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0B0B0B",
-    "theme_color": "#4F1E93",
-    "description": "Turn ideas into scripts and cinematic videos.",
+    "background_color": "#0B1020",
+    "theme_color": "#E8175D",
+    "description": "Ideas in. Videos out. Turn ideas into scripts and videos.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

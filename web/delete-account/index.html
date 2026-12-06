@@ -3,28 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Only the Televoris API may be contacted; nothing else loads. Keep connect-src in sync with API_BASE below. -->
+<!-- Only the backend API may be contacted; nothing else loads. Keep connect-src in sync with API_BASE below. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.televoris.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="How to delete your Televoris account and what happens to your data.">
-<title>Delete your Televoris account</title>
+<meta name="description" content="How to delete your CINEQO AI account and what happens to your data.">
+<title>Delete your CINEQO AI account</title>
 <style>
   /* Plain help-centre page in the app's colours. Layout: one readable column. */
   :root {
-    --bg: #F7F6FB;
+    --bg: #FFF8F3;
     --panel: #FFFFFF;
-    --line: #E6E3EE;
-    --text: #0E0D14;
-    --muted: #5D5B6B;
-    --brand: #5B21B6;
-    --danger: #C42B31;
-    --ok: #17803F;
+    --line: #F6E4DA;
+    --text: #1A1426;
+    --muted: #6B6078;
+    --brand: #E8175D;
+    --danger: #C4262E;
+    --ok: #0E8A5F;
     --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #08080B; --panel: #111116; --line: #26262F; --text: #F5F4F8;
-      --muted: #9D9CAB; --brand: #B794FF; --danger: #F2555A; --ok: #3CCF7A;
+      --bg: #0B1020; --panel: #121A2E; --line: #2A3554; --text: #F4F6FC;
+      --muted: #9AA3BD; --brand: #FF5C8F; --danger: #FF4D4F; --ok: #19C98F;
       color-scheme: dark;
     }
   }
@@ -64,15 +64,15 @@
 <body>
 <main>
   <header>
-    <div class="brand">TELEVORIS</div>
-    <h1>Delete your Televoris account</h1>
-    <p style="margin-top:10px">This page explains how to permanently delete your account in the <strong>Televoris</strong> app (Android and iOS) and what happens to your data.</p>
+    <div class="brand">CINEQO AI</div>
+    <h1>Delete your CINEQO AI account</h1>
+    <p style="margin-top:10px">This page explains how to permanently delete your account in the <strong>CINEQO AI</strong> app (Android and iOS) and what happens to your data.</p>
   </header>
 
   <section aria-labelledby="in-app">
     <h2 id="in-app">Option 1: In the app</h2>
     <ol>
-      <li>Open Televoris and sign in.</li>
+      <li>Open CINEQO AI and sign in.</li>
       <li>Go to the <strong>Profile</strong> tab.</li>
       <li>Scroll to <strong>Danger zone</strong> and tap <strong>Delete account</strong>.</li>
       <li>Enter your password, tick the confirmation box and tap <strong>Delete my account</strong>.</li>
@@ -96,7 +96,7 @@
       <div id="error" class="msg error" role="alert" hidden></div>
       <button id="submit" type="submit" disabled>Delete my account</button>
     </form>
-    <div id="done" class="msg ok" role="status" hidden>Your Televoris account has been deleted. You can uninstall the app.</div>
+    <div id="done" class="msg ok" role="status" hidden>Your CINEQO AI account has been deleted. You can uninstall the app.</div>
   </section>
 
   <section aria-labelledby="by-email">
@@ -118,7 +118,7 @@
       <!-- TODO: confirm both retention periods with whoever runs the backend before publishing. -->
       <li><strong>Payment records</strong> (plan, amount, date and transaction ID) are kept for <strong>[[N years]]</strong> where tax and accounting law requires, then deleted.</li>
       <li><strong>Backups</strong> containing your data are overwritten within <strong>[[N days]]</strong>.</li>
-      <li><strong>Solana payments</strong> are recorded on the public Solana blockchain. Those records are permanent and are not controlled by Televoris, so they can't be deleted.</li>
+      <li><strong>Solana payments</strong> are recorded on the public Solana blockchain. Those records are permanent and are not controlled by CINEQO AI, so they can't be deleted.</li>
       <li><strong>Your Solana wallet</strong> recovery phrase is stored only on your phone, never on our servers. Deleting your account in the app removes it from the phone. Save your recovery phrase first if the wallet holds funds.</li>
     </ul>
   </section>
@@ -129,7 +129,7 @@
 <script>
   // ---- Settings: change these, not the code below. ----
   const API_BASE = 'https://api.televoris.com';      // also update connect-src in the CSP meta tag
-  const DELETE_PATH = '/api/v1/auth/me';             // same endpoint as the app (lib/api/televoris_api.dart)
+  const DELETE_PATH = '/api/v1/auth/me';             // same endpoint as the app (lib/api/app_api.dart)
   const SUPPORT_EMAIL = 'SUPPORT_EMAIL@example.com'; // TODO: your real support address
 
   for (const el of document.querySelectorAll('.support-email')) el.textContent = SUPPORT_EMAIL;
@@ -190,7 +190,7 @@
         showError('Your account wasn\'t deleted. Please try again, or email ' + SUPPORT_EMAIL + '.');
       }
     } catch (_) {
-      showError('We couldn\'t reach Televoris. Check your connection and try again, or email ' + SUPPORT_EMAIL + '.');
+      showError('We couldn\'t reach CINEQO AI. Check your connection and try again, or email ' + SUPPORT_EMAIL + '.');
     } finally {
       password.value = '';           // never keep the password around
       submit.textContent = 'Delete my account';

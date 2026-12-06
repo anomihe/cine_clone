@@ -10,8 +10,9 @@ import 'package:video_player/video_player.dart';
 import '../theme.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import 'common.dart';
+import '../brand.dart';
 
 /// Streams a finished video from the API, with play/pause and a scrubber.
 class VideoPlayerCard extends StatefulWidget {
@@ -43,7 +44,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
   }
 
   Future<void> _init() async {
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     final controller = VideoPlayerController.networkUrl(
       api.videoFileUrl(widget.job.id),
       httpHeaders: api.client.authHeaders(),
@@ -162,7 +163,7 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
 
 /// Downloads the video and opens the share sheet, from which people can save it or send it.
 Future<void> shareVideo(BuildContext context, VideoJob job) async {
-  final api = context.read<TelevorisApi>();
+  final api = context.read<AppApi>();
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(
     const SnackBar(
@@ -204,7 +205,7 @@ String _slug(String s) {
       .toLowerCase()
       .replaceAll(RegExp('[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
-  return slug.isEmpty ? 'televoris-video' : slug;
+  return slug.isEmpty ? AppBrand.videoFallbackName : slug;
 }
 
 /// Label and colour for a video's status.

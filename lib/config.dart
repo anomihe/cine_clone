@@ -1,6 +1,10 @@
+import 'brand.dart';
+
 /// App-wide settings. Override the API at build time with
 /// `flutter run --dart-define=API_BASE_URL=https://example.com`.
 class AppConfig {
+  /// The backend. Users never see this host; point it at the new domain
+  /// once the backend is served from there (or pass API_BASE_URL).
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://api.televoris.com',
@@ -9,7 +13,7 @@ class AppConfig {
   /// The website, where plans are bought and the full admin lives.
   static const websiteUrl = String.fromEnvironment(
     'WEBSITE_URL',
-    defaultValue: 'https://televoris.com',
+    defaultValue: 'https://${AppBrand.domain}',
   );
 
   /// Solana network the wallet pays on. Use `devnet` with a devnet RPC to

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../brand.dart';
 
 /// Light, dark or follow the phone, remembered between launches.
 class ThemeController extends ChangeNotifier {
-  static const _key = 'televoris.themeMode';
+  static const _key = '${AppBrand.storagePrefix}.themeMode';
 
   ThemeMode mode = ThemeMode.system;
 

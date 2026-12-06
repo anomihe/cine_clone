@@ -1,57 +1,48 @@
 import 'package:flutter/material.dart';
 
+import '../brand.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-class _OnboardingItem {
-  const _OnboardingItem({
-    required this.imageAsset,
-    required this.step,
+class _Slide {
+  const _Slide({
     required this.title,
     required this.subtitle,
-    required this.tags,
-    required this.accentColor,
+    required this.colors,
+    required this.art,
   });
 
-  final String imageAsset;
-  final String step;
   final String title;
   final String subtitle;
-  final List<String> tags;
-  final Color accentColor;
+  final List<Color> colors;
+  final Widget art;
 }
 
-const _items = [
-  _OnboardingItem(
-    imageAsset: 'assets/onboarding/onboarding_1_idea.jpg',
-    step: '01 / 03',
-    title: 'Spark Your Cinematic Vision',
+const _slides = [
+  _Slide(
+    title: 'Drop in any idea',
     subtitle:
-        'Tell Televoris what you envision. Brainstorm and refine concepts with conversational AI until the story feels unforgettable.',
-    tags: ['AI Brainstorm', 'Storyboards', 'Concept Art'],
-    accentColor: Brand.violet,
+        'A line, a mood, a half-formed thought. Chat it through with ${AppBrand.name} until the story clicks.',
+    colors: [Color(0xFFFF2E7E), Color(0xFFFF6A3D)],
+    art: _ChatArt(),
   ),
-  _OnboardingItem(
-    imageAsset: 'assets/onboarding/onboarding_2_script.jpg',
-    step: '02 / 03',
-    title: 'Scene-by-Scene Screenplays',
+  _Slide(
+    title: 'Get a script in seconds',
     subtitle:
-        'Turn concepts into structured production scripts. Edit scenes, camera angles, pacing, and dialogue live with instant auto-save.',
-    tags: ['Smart Script', 'Camera Cuts', 'Live Editing'],
-    accentColor: Color(0xFFB388FF),
+        'Scenes, shots and dialogue, laid out and ready. Tweak any line and it saves as you type.',
+    colors: [Color(0xFFFF6A1F), Color(0xFFFFB020)],
+    art: _ScriptArt(),
   ),
-  _OnboardingItem(
-    imageAsset: 'assets/onboarding/onboarding_3_render.jpg',
-    step: '03 / 03',
-    title: 'Direct & Render Cinema Quality',
+  _Slide(
+    title: 'Hit play on your video',
     subtitle:
-        'Choose cinematic 16:9 or vertical 9:16 reels. Watch your scenes render into photorealistic video ready to export and share.',
-    tags: ['4K Cinema', '16:9 & 9:16', 'One-Click Export'],
-    accentColor: Brand.violetHover,
+        'Pick widescreen or vertical, then watch it render. Download or share it in one tap.',
+    colors: [Color(0xFF3D7BFF), Color(0xFFB04BFF)],
+    art: _VideoArt(),
   ),
 ];
 
-/// A premium, immersive onboarding experience showcasing realistic AI cinema imagery.
+/// Three bright, illustrated cards that explain the app before sign-in.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
   final VoidCallback onDone;
@@ -61,10 +52,10 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _controller = PageController();
+  final _controller = PageController();
   int _page = 0;
 
-  bool get _isLast => _page == _items.length - 1;
+  bool get _isLast => _page == _slides.length - 1;
 
   @override
   void dispose() {
@@ -76,180 +67,171 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_isLast) {
       widget.onDone();
     } else {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-      );
+      _controller.nextPage(duration: Motion.slow, curve: Motion.standard);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? Brand.ink : const Color(0xFF0F0B18);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final slide = _slides[_page];
 
     return PopScope(
       canPop: _page == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _controller.previousPage(
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
+            duration: Motion.medium,
+            curve: Motion.standard,
           );
         }
       },
       child: Scaffold(
-        backgroundColor: bg,
-        body: Stack(
-          children: [
-            // Ambient background glow tailored to the current slide accent
-            Positioned.fill(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 600),
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.35),
-                    radius: 1.1,
-                    colors: [
-                      _items[_page].accentColor.withValues(alpha: 0.22),
-                      Brand.purple.withValues(alpha: 0.08),
-                      Colors.transparent,
-                    ],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                ),
-              ),
-            ),
-
-            SafeArea(
-              child: Column(
-                children: [
-                  // Top Navigation Bar
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 10, 18, 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Wordmark(height: 24),
-                        if (!_isLast)
-                          TextButton(
-                            onPressed: widget.onDone,
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.white.withValues(alpha: 0.65),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              backgroundColor: Colors.white.withValues(alpha: 0.06),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
-                                ),
-                              ),
-                            ),
-                            child: const Text(
-                              'Skip',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          )
-                        else
-                          const SizedBox(height: 36),
-                      ],
-                    ),
-                  ),
-
-                  // Carousel
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: _items.length,
-                      onPageChanged: (i) => setState(() => _page = i),
-                      itemBuilder: (context, i) => _OnboardingCard(
-                        item: _items[i],
-                        isActive: i == _page,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 12, 14, 4),
+                child: Row(
+                  children: [
+                    const Wordmark(height: 28),
+                    const Spacer(),
+                    AnimatedOpacity(
+                      opacity: _isLast ? 0 : 1,
+                      duration: Motion.fast,
+                      child: TextButton(
+                        onPressed: _isLast ? null : widget.onDone,
+                        child: const Text('Skip'),
                       ),
                     ),
-                  ),
-
-                  // Bottom Controls (Indicators & Next/Get Started Button)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-                    child: Row(
-                      children: [
-                        // Smooth glowing page indicators
-                        Row(
-                          children: List.generate(_items.length, (i) {
-                            final selected = i == _page;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 350),
-                              curve: Curves.easeOutCubic,
-                              margin: const EdgeInsets.only(right: 8),
-                              width: selected ? 28 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? _items[_page].accentColor
-                                    : Colors.white.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(4),
-                                boxShadow: selected
-                                    ? [
-                                        BoxShadow(
-                                          color: _items[_page].accentColor.withValues(alpha: 0.6),
-                                          blurRadius: 8,
-                                          spreadRadius: 1,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                            );
-                          }),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _slides.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, i) => _SlideView(slide: _slides[i]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_slides.length, (i) {
+                        final on = i == _page;
+                        return AnimatedContainer(
+                          duration: Motion.medium,
+                          curve: Motion.standard,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: on ? 26 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            gradient: on
+                                ? LinearGradient(colors: slide.colors)
+                                : null,
+                            color: on ? null : scheme.outline,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          shape: const StadiumBorder(),
+                          gradient: scheme.brandGradient,
+                          shadows: scheme.glow(0.7),
                         ),
-
-                        const Spacer(),
-
-                        // Primary Action Button
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          child: ElevatedButton(
-                            onPressed: _next,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Brand.violetHover,
-                              foregroundColor: Colors.white,
-                              elevation: 8,
-                              shadowColor: Brand.violet.withValues(alpha: 0.6),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: _isLast ? 28 : 22,
-                                vertical: 14,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _isLast ? 'Get Started' : 'Next',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                                
-                              ],
+                        child: FilledButton(
+                          onPressed: _next,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                          ),
+                          child: Text(
+                            _isLast ? 'Get Started' : 'Next',
+                            style: text.titleMedium?.copyWith(
+                              color: Colors.white,
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SlideView extends StatelessWidget {
+  const _SlideView({required this.slide});
+  final _Slide slide;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: (box.maxHeight * 0.56).clamp(220.0, 380.0),
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.xl),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: slide.colors,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: slide.colors.first.withValues(alpha: 0.35),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
                   ),
                 ],
               ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(Radii.xl),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -40,
+                      top: -40,
+                      child: _Circle(160, Colors.white.withValues(alpha: 0.14)),
+                    ),
+                    Positioned(
+                      left: -30,
+                      bottom: -50,
+                      child: _Circle(140, Colors.white.withValues(alpha: 0.10)),
+                    ),
+                    Center(child: slide.art),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Text(slide.title, style: text.headlineMedium),
+            const SizedBox(height: 10),
+            Text(
+              slide.subtitle,
+              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -258,208 +240,205 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _OnboardingCard extends StatelessWidget {
-  const _OnboardingCard({
-    required this.item,
-    required this.isActive,
-  });
+class _Circle extends StatelessWidget {
+  const _Circle(this.size, this.color);
+  final double size;
+  final Color color;
 
-  final _OnboardingItem item;
-  final bool isActive;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+  );
+}
+
+/// White card used inside every illustration.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 230,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.16),
+          blurRadius: 24,
+          offset: const Offset(0, 10),
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.width, {this.color = const Color(0xFFEDE6F0)});
+  final double width;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: 9,
+    margin: const EdgeInsets.symmetric(vertical: 3),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(9),
+    ),
+  );
+}
+
+class _ChatArt extends StatelessWidget {
+  const _ChatArt();
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final screenHeight = constraints.maxHeight;
-        final imageHeight = (screenHeight * 0.44).clamp(180.0, 320.0);
-
-        return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Hero Image Card with Cinematic Aspect & Glow
-              Center(
-                child: Container(
-                  height: imageHeight,
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: item.accentColor.withValues(alpha: 0.28),
-                        blurRadius: 32,
-                        offset: const Offset(0, 12),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(21),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // The realistic AI generated image
-                        Image.asset(
-                          item.imageAsset,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: Brand.surface2,
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.movie_creation_outlined,
-                                color: Brand.violet,
-                                size: 48,
-                              ),
-                            );
-                          },
-                        ),
-
-                        // Soft cinematic vignette overlays
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.20),
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.60),
-                              ],
-                              stops: const [0.0, 0.4, 1.0],
-                            ),
-                          ),
-                        ),
-
-                        // Step badge over image (top-left)
-                        Positioned(
-                          top: 14,
-                          left: 14,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.55),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: item.accentColor,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: item.accentColor,
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  item.step,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.0,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Tags
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: item.tags.map((tag) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: Text(
-                      tag,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Title
-              Text(
-                item.title,
-                style: const TextStyle(
-                  fontFamily: Brand.display,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  height: 1.22,
-                  color: Colors.white,
-                  letterSpacing: -0.4,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Subtitle
-              Text(
-                item.subtitle,
-                style: TextStyle(
-                  fontFamily: Brand.body,
-                  fontSize: 15,
-                  height: 1.55,
-                  color: Colors.white.withValues(alpha: 0.72),
-                ),
-              ),
-            ],
+    Widget bubble(String s, {required bool mine}) => Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: const BoxConstraints(maxWidth: 190),
+        decoration: BoxDecoration(
+          color: mine ? const Color(0xFF1A1426) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          s,
+          style: TextStyle(
+            fontFamily: Brand.body,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            color: mine ? Colors.white : const Color(0xFF1A1426),
           ),
-        );
-      },
+        ),
+      ),
+    );
+    return SizedBox(
+      width: 250,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          bubble('A fox who opens a tiny café in the woods', mine: true),
+          bubble('Love it! Cosy, or a little bit spooky?', mine: false),
+          bubble('Cosy, at golden hour', mine: true),
+        ],
+      ),
     );
   }
+}
+
+class _ScriptArt extends StatelessWidget {
+  const _ScriptArt();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget scene(String n, Color c) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              n,
+              style: const TextStyle(
+                fontFamily: Brand.display,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Line(110, color: Color(0xFF1A1426)),
+                _Line(150),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return _Panel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          scene('1', Brand.pink),
+          scene('2', Brand.orange),
+          scene('3', Brand.cool),
+        ],
+      ),
+    );
+  }
+}
+
+class _VideoArt extends StatelessWidget {
+  const _VideoArt();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _frame(170, 100, '16:9'),
+        const SizedBox(width: 14),
+        _frame(84, 150, '9:16'),
+      ],
+    );
+  }
+
+  Widget _frame(double w, double h, String label) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A1426),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white, width: 3),
+        ),
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              color: Brand.accentStrong,
+              size: 28,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        label,
+        style: const TextStyle(
+          fontFamily: Brand.display,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+    ],
+  );
 }

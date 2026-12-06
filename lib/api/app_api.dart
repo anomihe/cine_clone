@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'api_client.dart';
 import 'models.dart';
 
-/// The Televoris REST API (v1), typed for the app.
-class TelevorisApi {
-  TelevorisApi(this.client);
+/// The backend REST API (v1), typed for the app.
+class AppApi {
+  AppApi(this.client);
 
   final ApiClient client;
 

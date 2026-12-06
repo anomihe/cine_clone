@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../brand.dart';
 
 /// Whether the first-launch walkthrough has been seen, remembered between launches.
 class OnboardingController extends ChangeNotifier {
-  static const _key = 'televoris.onboarded';
+  static const _key = '${AppBrand.storagePrefix}.onboarded';
 
   bool loaded = false;
   bool seen = false;

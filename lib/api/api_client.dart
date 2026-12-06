@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../utils/app_logger.dart';
+import '../brand.dart';
 
 /// A failed API call, with a message that is safe to show to people.
 class ApiException implements Exception {
@@ -81,7 +82,7 @@ String errorMessage(Object error) {
   return 'Something went wrong. Please try again.';
 }
 
-/// Thin JSON-over-HTTP client for the Televoris API.
+/// Thin JSON-over-HTTP client for the backend API.
 ///
 /// The live API wraps successful replies as `{ success: true, data: ... }`; [send] unwraps them.
 class ApiClient {
@@ -177,7 +178,7 @@ class ApiClient {
       throw ApiException(
         0,
         'NETWORK_ERROR',
-        'We could not reach Televoris. Check your connection and try again.',
+        'We could not reach ${AppBrand.name}. Check your connection and try again.',
       );
     } on http.ClientException catch (e) {
       stopwatch.stop();
@@ -190,7 +191,7 @@ class ApiClient {
       throw ApiException(
         0,
         'NETWORK_ERROR',
-        'We could not reach Televoris. Check your connection and try again.',
+        'We could not reach ${AppBrand.name}. Check your connection and try again.',
       );
     }
 

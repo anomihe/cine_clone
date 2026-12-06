@@ -7,6 +7,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/video_view.dart';
 import 'past_chats_screen.dart';
+import '../../brand.dart';
 
 /// The create flow in three steps: Idea (chat), Script (edit) and Video (settings, progress, result).
 class WorkspaceScreen extends StatelessWidget {
@@ -694,7 +695,7 @@ class _TypingDotsState extends State<_TypingDots>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Televoris is typing',
+      label: '${AppBrand.name} is typing',
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, _) => Row(

@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../widgets/common.dart';
+import '../brand.dart';
 
 /// Creative preferences the script writer uses to personalise scripts.
 class PreferencesScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class PreferencesScreenState extends State<PreferencesScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final p = await context.read<TelevorisApi>().preferences();
+      final p = await context.read<AppApi>().preferences();
       if (!mounted) return;
       _directives.text = p.customDirectives ?? '';
       setState(() => _prefs = p);
@@ -89,7 +90,7 @@ class PreferencesScreenState extends State<PreferencesScreen> {
     p.customDirectives = _directives.text.trim();
     setState(() => _saving = true);
     try {
-      final saved = await context.read<TelevorisApi>().updatePreferences(p);
+      final saved = await context.read<AppApi>().updatePreferences(p);
       if (!mounted) return;
       setState(() => _prefs = saved);
       showMessage(context, 'Preferences saved');
@@ -130,7 +131,7 @@ class PreferencesScreenState extends State<PreferencesScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Televoris uses these to shape every script it writes for you.',
+                  '${AppBrand.name} uses these to shape every script it writes for you.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
                 _section('Favourite genres'),

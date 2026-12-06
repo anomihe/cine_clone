@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../wallet/key_phrase_wallet.dart';
 import '../wallet/solana_rpc.dart';
 import '../widgets/common.dart';
@@ -166,7 +166,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
   /// The backend will verify whether the tx exists on-chain.
   /// If it can't be verified (hash not on chain), shows a clear message.
   Future<void> _confirmAndActivateKeyPhrase(String hash) async {
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     _set(_Stage.activating);
     try {
       final res = await api.verifyPayment(widget.plan.id, hash);
@@ -200,7 +200,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
       _error = null;
     });
     try {
-      final res = await context.read<TelevorisApi>().verifyPayment(
+      final res = await context.read<AppApi>().verifyPayment(
         widget.plan.id,
         hash,
       );
@@ -215,7 +215,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
   // ── shared confirm & activate
 
   Future<void> _confirmAndActivate(String hash) async {
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     _set(_Stage.confirming);
     try {
       await _rpc.waitForFinalized(hash);
@@ -805,11 +805,11 @@ class PaymentHistoryScreen extends StatefulWidget {
 
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   late Future<List<Payment>> _future = context
-      .read<TelevorisApi>()
+      .read<AppApi>()
       .paymentHistory();
 
   Future<void> _refresh() async {
-    final f = context.read<TelevorisApi>().paymentHistory();
+    final f = context.read<AppApi>().paymentHistory();
     setState(() => _future = f);
     await f.catchError((_) => <Payment>[]);
   }

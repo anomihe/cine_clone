@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../config.dart';
 
 enum SaveState { saved, dirty, saving, error }
@@ -18,7 +18,7 @@ class WorkspaceController extends ChangeNotifier {
     loadOptions();
   }
 
-  final TelevorisApi api;
+  final AppApi api;
   bool _disposed = false;
 
   WorkspaceStep step = WorkspaceStep.idea;

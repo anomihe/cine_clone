@@ -2,12 +2,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import 'bip39_words.dart';
 import 'key_phrase_wallet.dart';
 import 'solana_rpc.dart';
 
-/// Dedicated in-app non-custodial Solana wallet for Televoris payments.
+/// Dedicated in-app non-custodial Solana wallet for in-app payments.
 class DexWallet extends ChangeNotifier {
   DexWallet({SolanaRpc? rpc, KeyPhraseWalletStore? store})
       : _rpc = rpc ?? SolanaRpc(),
@@ -190,7 +190,7 @@ class DexWallet extends ChangeNotifier {
   Future<PaymentResult> payForPlan({
     required Plan plan,
     required PlanCatalog catalog,
-    required TelevorisApi api,
+    required AppApi api,
   }) async {
     final session = _session;
     if (session == null) {

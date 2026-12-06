@@ -3,16 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
-import 'package:televoris/api/api_client.dart';
-import 'package:televoris/api/televoris_api.dart';
-import 'package:televoris/main.dart';
-import 'package:televoris/screens/splash_screen.dart';
-import 'package:televoris/screens/workspace/workspace_screen.dart';
-import 'package:televoris/state/auth_controller.dart';
-import 'package:televoris/state/onboarding_controller.dart';
-import 'package:televoris/state/theme_controller.dart';
-import 'package:televoris/state/workspace_controller.dart';
-import 'package:televoris/wallet/dex_wallet.dart';
+import 'package:cineqo/api/api_client.dart';
+import 'package:cineqo/api/app_api.dart';
+import 'package:cineqo/main.dart';
+import 'package:cineqo/screens/splash_screen.dart';
+import 'package:cineqo/screens/workspace/workspace_screen.dart';
+import 'package:cineqo/state/auth_controller.dart';
+import 'package:cineqo/state/onboarding_controller.dart';
+import 'package:cineqo/state/theme_controller.dart';
+import 'package:cineqo/state/workspace_controller.dart';
+import 'package:cineqo/wallet/dex_wallet.dart';
 
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -25,13 +25,13 @@ Future<void> pumpApp(
   addTearDown(tester.view.reset);
   // Every request fails quietly; these tests only cover navigation.
   final client = MockClient((_) async => http.Response('{}', 404));
-  final auth = AuthController(TelevorisApi(ApiClient(client: client)))
+  final auth = AuthController(AppApi(ApiClient(client: client)))
     ..status = signedIn ? AuthStatus.signedIn : AuthStatus.signedOut;
   final onboarding = OnboardingController()
     ..loaded = true
     ..seen = onboarded;
   await tester.pumpWidget(
-    TelevorisApp(
+    MainApp(
       api: auth.api,
       auth: auth,
       theme: ThemeController(),
@@ -51,13 +51,13 @@ Future<void> pressBack(WidgetTester tester) async {
 void main() {
   testWidgets('splash plays first, then hands over to log in', (tester) async {
     final client = MockClient((_) async => http.Response('{}', 404));
-    final auth = AuthController(TelevorisApi(ApiClient(client: client)))
+    final auth = AuthController(AppApi(ApiClient(client: client)))
       ..status = AuthStatus.signedOut;
     final onboarding = OnboardingController()
       ..loaded = true
       ..seen = true;
     await tester.pumpWidget(
-      TelevorisApp(
+      MainApp(
         api: auth.api,
         auth: auth,
         theme: ThemeController(),
@@ -77,12 +77,12 @@ void main() {
     tester,
   ) async {
     final client = MockClient((_) async => http.Response('{}', 404));
-    final auth = AuthController(TelevorisApi(ApiClient(client: client)));
+    final auth = AuthController(AppApi(ApiClient(client: client)));
     final onboarding = OnboardingController()
       ..loaded = true
       ..seen = true;
     await tester.pumpWidget(
-      TelevorisApp(
+      MainApp(
         api: auth.api,
         auth: auth,
         theme: ThemeController(),
@@ -160,17 +160,17 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, onboarded: false);
-    expect(find.text('Spark Your Cinematic Vision'), findsOneWidget);
+    expect(find.text('Drop in any idea'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Scene-by-Scene Screenplays'), findsOneWidget);
+    expect(find.text('Get a script in seconds'), findsOneWidget);
     await pressBack(tester);
-    expect(find.text('Spark Your Cinematic Vision'), findsOneWidget);
+    expect(find.text('Drop in any idea'), findsOneWidget);
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Direct & Render Cinema Quality'), findsOneWidget);
+    expect(find.text('Hit play on your video'), findsOneWidget);
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);

@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../config.dart';
 import '../state/auth_controller.dart';
 import '../widgets/common.dart';
@@ -15,6 +15,7 @@ import 'payments_screen.dart';
 import 'plans_screen.dart';
 import 'wallet_card.dart';
 import 'preferences_screen.dart';
+import '../brand.dart';
 
 /// Profile, plan and usage, preferences and sign out.
 class AccountScreen extends StatefulWidget {
@@ -35,7 +36,7 @@ class AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> refresh() async {
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     final auth = context.read<AuthController>();
     setState(() => _error = null);
     try {
@@ -269,7 +270,7 @@ class AccountScreenState extends State<AccountScreen> {
                 children: [
                   _SettingsTile(
                     icon: Icons.language_rounded,
-                    title: 'Open televoris.com',
+                    title: 'Open ${AppBrand.domain}',
                     trailing: Icon(
                       Icons.open_in_new_rounded,
                       size: 18,

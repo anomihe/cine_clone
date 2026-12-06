@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
-import 'package:televoris/api/api_client.dart';
-import 'package:televoris/api/models.dart';
-import 'package:televoris/api/televoris_api.dart';
-import 'package:televoris/screens/payments_screen.dart';
-import 'package:televoris/screens/plans_screen.dart';
-import 'package:televoris/screens/wallet_card.dart';
-import 'package:televoris/theme.dart';
-import 'package:televoris/wallet/solana_rpc.dart';
+import 'package:cineqo/api/api_client.dart';
+import 'package:cineqo/api/models.dart';
+import 'package:cineqo/api/app_api.dart';
+import 'package:cineqo/screens/payments_screen.dart';
+import 'package:cineqo/screens/plans_screen.dart';
+import 'package:cineqo/screens/wallet_card.dart';
+import 'package:cineqo/theme.dart';
+import 'package:cineqo/wallet/solana_rpc.dart';
 
 const payer = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
 const dest = 'HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH';
@@ -71,7 +71,7 @@ void main() {
       List<Object?> results,
     ) async {
       final sent = <http.Request>[];
-      final api = TelevorisApi(
+      final api = AppApi(
         ApiClient(
           baseUrl: 'https://api.test',
           client: MockClient((req) async {
@@ -201,7 +201,7 @@ void main() {
   });
 
   testWidgets('Plans screen lists plans and Buy opens the wallet sheet', (tester) async {
-    final api = TelevorisApi(
+    final api = AppApi(
       ApiClient(
         baseUrl: 'https://api.test',
         client: MockClient(

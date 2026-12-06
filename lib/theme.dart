@@ -1,31 +1,42 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Televoris brand colours, matching the web app.
+/// Brand colours. Keep in step with tool/brand/generate_brand_assets.ps1.
 class Brand {
-  static const purple = Color(0xFF4F1E93);
-  static const violet = Color(0xFF9D6BFF); // accent on dark backgrounds
-  static const violetHover = Color(0xFF7C3AED);
-  static const orchid = Color(0xFFC084FC);
-  static const magenta = Color(0xFFE879F9);
-  static const indigo = Color(0xFF6366F1);
+  /// Hot pink → tangerine is the signature; sun yellow is the spark.
+  static const pink = Color(0xFFFF2E7E);
+  static const orange = Color(0xFFFF8A1F);
+  static const sun = Color(0xFFFFD23F);
 
-  static const ink = Color(0xFF08080B);
-  static const surface = Color(0xFF111116);
-  static const surface2 = Color(0xFF17171E);
-  static const surface3 = Color(0xFF1F1F28);
-  static const line = Color(0xFF24242D);
+  /// Deep raspberry: brand colour for text and fills on light backgrounds.
+  static const deep = Color(0xFFC0104F);
+
+  /// Bright pink that reads on dark backgrounds.
+  static const accent = Color(0xFFFF5C8F);
+
+  /// Solid fill behind white button labels.
+  static const accentStrong = Color(0xFFE8175D);
+  static const soft = Color(0xFFFFA26B);
+  static const pop = Color(0xFFFFB020);
+  static const cool = Color(0xFF3D7BFF);
+
+  /// Midnight navy surfaces for dark mode.
+  static const ink = Color(0xFF0B1020);
+  static const surface = Color(0xFF121A2E);
+  static const surface2 = Color(0xFF18223A);
+  static const surface3 = Color(0xFF212C47);
+  static const line = Color(0xFF2A3554);
 
   /// The splash and native launch screens use this regardless of theme.
-  static const launch = Color(0xFF07060B);
+  static const launch = Color(0xFFE8175D);
 
-  static const success = Color(0xFF3CCF7A);
-  static const danger = Color(0xFFF2555A);
-  static const warning = Color(0xFFF5B544);
+  static const success = Color(0xFF19C98F);
+  static const danger = Color(0xFFFF4D4F);
+  static const warning = Color(0xFFFFB020);
 
-  /// Display face for headings; Inter carries body text.
-  static const display = 'PlusJakartaSans';
-  static const body = 'Inter';
+  /// Display face for headings; DM Sans carries body text.
+  static const display = 'BricolageGrotesque';
+  static const body = 'DMSans';
 }
 
 /// Spacing scale (4pt grid) and corner radii shared by every screen.
@@ -41,10 +52,10 @@ class Space {
 }
 
 class Radii {
-  static const sm = 10.0;
-  static const md = 14.0;
-  static const lg = 20.0;
-  static const xl = 28.0;
+  static const sm = 12.0;
+  static const md = 18.0;
+  static const lg = 26.0;
+  static const xl = 34.0;
 }
 
 /// Durations and curves, so every transition in the app moves the same way.
@@ -63,45 +74,47 @@ ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = dark
       ? const ColorScheme.dark(
-          primary: Color(0xFF8B5CF6),
+          primary: Color(0xFFFF4F86),
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFF231A3B),
-          onPrimaryContainer: Color(0xFFCBB8FF),
-          secondary: Brand.violet,
-          onSecondary: Colors.white,
-          tertiary: Brand.magenta,
+          primaryContainer: Color(0xFF3A1430),
+          onPrimaryContainer: Color(0xFFFFB8CF),
+          secondary: Brand.orange,
+          onSecondary: Color(0xFF1A0E00),
+          tertiary: Brand.sun,
+          onTertiary: Color(0xFF221A00),
           surface: Brand.ink,
-          onSurface: Color(0xFFF5F4F8),
-          onSurfaceVariant: Color(0xFF9D9CAB),
+          onSurface: Color(0xFFF4F6FC),
+          onSurfaceVariant: Color(0xFF9AA3BD),
           surfaceContainerLowest: Brand.ink,
-          surfaceContainerLow: Color(0xFF0D0D12),
+          surfaceContainerLow: Color(0xFF0F1526),
           surfaceContainer: Brand.surface,
           surfaceContainerHigh: Brand.surface2,
           surfaceContainerHighest: Brand.surface3,
-          outline: Color(0xFF363642),
+          outline: Color(0xFF39456A),
           outlineVariant: Brand.line,
           error: Brand.danger,
           onError: Colors.white,
         )
       : const ColorScheme.light(
-          primary: Color(0xFF5B21B6),
+          primary: Brand.accentStrong,
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFFEFE8FD),
-          onPrimaryContainer: Brand.purple,
-          secondary: Color(0xFF6D28D9),
+          primaryContainer: Color(0xFFFFE1EA),
+          onPrimaryContainer: Color(0xFF8A0A36),
+          secondary: Color(0xFFE86A00),
           onSecondary: Colors.white,
-          tertiary: Color(0xFFC026D3),
-          surface: Color(0xFFF7F6FB),
-          onSurface: Color(0xFF0E0D14),
-          onSurfaceVariant: Color(0xFF5D5B6B),
+          tertiary: Color(0xFF2F6BFF),
+          onTertiary: Colors.white,
+          surface: Color(0xFFFFF8F3),
+          onSurface: Color(0xFF1A1426),
+          onSurfaceVariant: Color(0xFF6B6078),
           surfaceContainerLowest: Colors.white,
           surfaceContainerLow: Colors.white,
           surfaceContainer: Colors.white,
-          surfaceContainerHigh: Color(0xFFF2F0F8),
-          surfaceContainerHighest: Color(0xFFE8E5F1),
-          outline: Color(0xFFD2CFDC),
-          outlineVariant: Color(0xFFE6E3EE),
-          error: Color(0xFFC42B31),
+          surfaceContainerHigh: Color(0xFFFFEFE6),
+          surfaceContainerHighest: Color(0xFFFFE3D6),
+          outline: Color(0xFFEBCFC0),
+          outlineVariant: Color(0xFFF6E4DA),
+          error: Color(0xFFC4262E),
           onError: Colors.white,
         );
 
@@ -153,7 +166,7 @@ ThemeData buildTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.lg),
-        side: BorderSide(color: scheme.outlineVariant),
+        side: dark ? BorderSide(color: scheme.outlineVariant) : BorderSide.none,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -190,7 +203,7 @@ ThemeData buildTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 54),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: md),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: Brand.display,
           fontWeight: FontWeight.w700,
@@ -203,7 +216,7 @@ ThemeData buildTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        shape: RoundedRectangleBorder(borderRadius: md),
+        shape: const StadiumBorder(),
         side: BorderSide(color: scheme.outline),
         foregroundColor: scheme.onSurface,
         textStyle: const TextStyle(
@@ -217,7 +230,7 @@ ThemeData buildTheme(Brightness brightness) {
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(64, 50),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: md),
+        shape: const StadiumBorder(),
         elevation: 0,
         textStyle: const TextStyle(
           fontFamily: Brand.body,
@@ -254,14 +267,14 @@ ThemeData buildTheme(Brightness brightness) {
           fontWeight: FontWeight.w600,
           fontSize: 14,
         ),
-        shape: RoundedRectangleBorder(borderRadius: md),
+        shape: const StadiumBorder(),
       ),
     ),
     // The shell draws the frosted container; the bar itself stays clear.
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
       backgroundColor: Colors.transparent,
-      indicatorColor: scheme.primary.withValues(alpha: dark ? 0.22 : 0.12),
+      indicatorColor: scheme.primary.withValues(alpha: dark ? 0.24 : 0.14),
       indicatorShape: const StadiumBorder(),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -271,7 +284,7 @@ ThemeData buildTheme(Brightness brightness) {
         (states) => IconThemeData(
           size: 24,
           color: states.contains(WidgetState.selected)
-              ? (dark ? const Color(0xFFD9CCFF) : scheme.primary)
+              ? (dark ? const Color(0xFFFFB8CF) : scheme.primary)
               : scheme.onSurfaceVariant,
         ),
       ),
@@ -299,7 +312,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? Brand.surface3 : const Color(0xFF1B1A22),
+      backgroundColor: dark ? Brand.surface3 : const Color(0xFF1A1426),
       contentTextStyle: const TextStyle(
         fontFamily: Brand.body,
         color: Colors.white,
@@ -345,7 +358,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: dark ? Brand.surface3 : const Color(0xFF1B1A22),
+        color: dark ? Brand.surface3 : const Color(0xFF1A1426),
         borderRadius: BorderRadius.circular(8),
       ),
       textStyle: const TextStyle(
@@ -355,7 +368,7 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: const StadiumBorder(),
       side: BorderSide(color: scheme.outlineVariant),
       backgroundColor: scheme.surfaceContainerHigh,
       selectedColor: scheme.primaryContainer,
@@ -371,7 +384,7 @@ ThemeData buildTheme(Brightness brightness) {
   );
 }
 
-/// Jakarta for headings with tightened tracking; Inter for everything else.
+/// Bricolage for headings with tightened tracking; DM Sans for everything else.
 TextTheme _textTheme(TextTheme t, ColorScheme scheme) {
   TextStyle? head(TextStyle? s, FontWeight w, double tracking) => s?.copyWith(
     fontFamily: Brand.display,
@@ -397,29 +410,28 @@ TextTheme _textTheme(TextTheme t, ColorScheme scheme) {
 /// Status colours and brand surfaces that hold up in both light and dark mode.
 extension StatusColors on ColorScheme {
   bool get _dark => brightness == Brightness.dark;
-  Color get success => _dark ? Brand.success : const Color(0xFF17803F);
+  Color get success => _dark ? Brand.success : const Color(0xFF0E8A5F);
   Color get warning => _dark ? Brand.warning : const Color(0xFF9A5B00);
 
-  /// The signature purple sweep used on primary actions and hero surfaces.
-  LinearGradient get brandGradient => LinearGradient(
+  /// The signature pink-to-tangerine sweep on primary actions. Dark enough
+  /// at both ends to carry white labels.
+  LinearGradient get brandGradient => const LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: _dark
-        ? const [Color(0xFF6D28D9), Color(0xFFA855F7)]
-        : const [Color(0xFF4F1E93), Color(0xFF7C3AED)],
+    colors: [Color(0xFFE8175D), Color(0xFFF4511E)],
   );
 
   /// A richer three-stop sweep for hero cards and headline accents.
   LinearGradient get heroGradient => const LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFFC026D3)],
-    stops: [0, 0.55, 1],
+    colors: [Color(0xFFE8175D), Color(0xFFFF4E3A), Color(0xFFFF8A1F)],
+    stops: [0, 0.5, 1],
   );
 
   /// Frosted panel fill for floating chrome (nav bar, composer).
   Color get glass => _dark
-      ? const Color(0xFF15151C).withValues(alpha: 0.82)
+      ? const Color(0xFF121A2E).withValues(alpha: 0.82)
       : Colors.white.withValues(alpha: 0.86);
 
   /// A soft coloured shadow under raised brand elements.

@@ -5,7 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
+import '../brand.dart';
 
 enum AuthStatus { loading, signedOut, signedIn }
 
@@ -16,11 +17,11 @@ class AuthController extends ChangeNotifier {
     api.client.onUnauthorized = _expire;
   }
 
-  final TelevorisApi api;
+  final AppApi api;
   final FlutterSecureStorage _storage;
 
-  static const _tokenKey = 'televoris.token';
-  static const _userKey = 'televoris.user';
+  static const _tokenKey = '${AppBrand.storagePrefix}.token';
+  static const _userKey = '${AppBrand.storagePrefix}.user';
 
   AuthStatus status = AuthStatus.loading;
   User? user;

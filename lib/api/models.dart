@@ -1,6 +1,6 @@
 import 'dart:math';
 
-// App-side shapes for the Televoris API, with converters from the backend's DTOs.
+// App-side shapes for the backend API, with converters from the backend's DTOs.
 
 String _str(dynamic v, [String fallback = '']) =>
     v == null ? fallback : v.toString();

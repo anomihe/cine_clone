@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:televoris/api/api_client.dart';
-import 'package:televoris/api/models.dart';
-import 'package:televoris/api/televoris_api.dart';
+import 'package:cineqo/api/api_client.dart';
+import 'package:cineqo/api/models.dart';
+import 'package:cineqo/api/app_api.dart';
 
 void main() {
   late List<http.Request> requests;
 
-  TelevorisApi apiWith(Map<String, Object? Function(http.Request)> routes) {
+  AppApi apiWith(Map<String, Object? Function(http.Request)> routes) {
     requests = [];
     final client = MockClient((req) async {
       requests.add(req);
@@ -26,7 +26,7 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
-    return TelevorisApi(ApiClient(client: client, baseUrl: 'https://api.test'));
+    return AppApi(ApiClient(client: client, baseUrl: 'https://api.test'));
   }
 
   test(

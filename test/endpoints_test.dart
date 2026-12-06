@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:televoris/api/api_client.dart';
-import 'package:televoris/api/models.dart';
-import 'package:televoris/api/televoris_api.dart';
+import 'package:cineqo/api/api_client.dart';
+import 'package:cineqo/api/models.dart';
+import 'package:cineqo/api/app_api.dart';
 
 /// One test per API call the app makes: the request it sends (method, path, token, body)
 /// and what it reads back from a reply shaped like the live API's.
@@ -49,7 +49,7 @@ void main() {
     'createdAt': '2026-10-02T12:00:00Z',
   };
 
-  TelevorisApi apiWith(Object? Function(http.Request) reply) {
+  AppApi apiWith(Object? Function(http.Request) reply) {
     sent = [];
     final client = MockClient((req) async {
       sent.add(req);
@@ -66,7 +66,7 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
-    return TelevorisApi(ApiClient(client: client, baseUrl: 'https://api.test'))
+    return AppApi(ApiClient(client: client, baseUrl: 'https://api.test'))
       ..client.token = 'tok';
   }
 

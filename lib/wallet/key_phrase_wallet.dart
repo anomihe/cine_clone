@@ -6,8 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'base58.dart';
+import '../brand.dart';
 
-const _storageKey = 'televoris.keyphraseWallet';
+const _storageKey = '${AppBrand.storagePrefix}.keyphraseWallet';
 
 /// SHA-256 of UTF-8 bytes.
 Uint8List _sha256Bytes(List<int> input) {

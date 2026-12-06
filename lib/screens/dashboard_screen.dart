@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../state/auth_controller.dart';
 import '../theme.dart';
 import '../wallet/dex_wallet.dart';
@@ -44,7 +44,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _error = null;
     });
 
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     final auth = context.read<AuthController>();
 
     try {
@@ -96,7 +96,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               borderRadius: BorderRadius.circular(20),
               onTap: () => widget.onNavigateToTab(4), // Tab 4: Profile
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(20),
@@ -107,7 +110,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     CircleAvatar(
                       radius: 12,
-                      backgroundColor: Brand.violet,
+                      backgroundColor: Brand.accent,
                       child: Text(
                         name.isNotEmpty ? name[0].toUpperCase() : 'U',
                         style: const TextStyle(
@@ -141,17 +144,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               '${_greeting()}, $name',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
-              'What cinematic story will you direct today?',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 15,
-              ),
+              'One idea is all it takes.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
             ),
 
             const SizedBox(height: 20),
@@ -185,7 +185,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             Icon(
                               Icons.movie_filter_outlined,
                               size: 18,
-                              color: Brand.violet,
+                              color: Brand.accent,
                             ),
                             const Spacer(),
                             Container(
@@ -194,7 +194,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Brand.violet.withValues(alpha: 0.12),
+                                color: Brand.accent.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -202,7 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: Brand.violet,
+                                  color: Brand.accent,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -230,9 +230,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(3),
                           child: LinearProgressIndicator(
-                            value: limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0,
+                            value: limit > 0
+                                ? (used / limit).clamp(0.0, 1.0)
+                                : 0,
                             backgroundColor: scheme.surfaceContainerHighest,
-                            valueColor: const AlwaysStoppedAnimation(Brand.violet),
+                            valueColor: const AlwaysStoppedAnimation(
+                              Brand.accent,
+                            ),
                             minHeight: 5,
                           ),
                         ),
@@ -247,7 +251,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(Radii.lg),
-                    onTap: widget.onOpenPlans ?? () => widget.onNavigateToTab(2),
+                    onTap:
+                        widget.onOpenPlans ?? () => widget.onNavigateToTab(2),
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -327,9 +332,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Text(
                   'Recent Creations',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 TextButton(
                   onPressed: () => widget.onNavigateToTab(3), // Tab 3: History
@@ -350,7 +355,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               )
             else if (_recentHistory == null || _recentHistory!.isEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 20,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainer,
                   borderRadius: BorderRadius.circular(Radii.md),
@@ -366,7 +374,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 10),
                     const Text(
                       'No videos yet',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -383,7 +394,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       icon: const Icon(Icons.add, size: 16),
                       label: const Text('Create First Video'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Brand.violetHover,
+                        backgroundColor: Brand.accentStrong,
                         foregroundColor: Colors.white,
                       ),
                     ),
@@ -414,7 +425,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         height: 44,
                         decoration: BoxDecoration(
                           color: hasVideo
-                              ? Brand.purple.withValues(alpha: 0.15)
+                              ? Brand.deep.withValues(alpha: 0.15)
                               : scheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -422,11 +433,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           hasVideo
                               ? Icons.play_arrow_rounded
                               : Icons.description_outlined,
-                          color: hasVideo ? Brand.violet : scheme.onSurfaceVariant,
+                          color: hasVideo
+                              ? Brand.accent
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
                       title: Text(
-                        script.title.isNotEmpty ? script.title : 'Untitled Script',
+                        script.title.isNotEmpty
+                            ? script.title
+                            : 'Untitled Script',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -450,17 +465,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Creative Inspiration Sparks
             Text(
               'Creative Sparks',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
               'Select a concept preset to direct in the studio',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
             ),
             const SizedBox(height: 12),
 
@@ -522,26 +534,15 @@ class _HeroCreateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF38156B),
-            Color(0xFF1D0D36),
-          ],
-        ),
+        gradient: Theme.of(context).colorScheme.heroGradient,
         borderRadius: BorderRadius.circular(Radii.xl),
         boxShadow: [
           BoxShadow(
-            color: Brand.purple.withValues(alpha: 0.35),
+            color: Brand.pink.withValues(alpha: 0.35),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
         ],
-        border: Border.all(
-          color: Brand.violet.withValues(alpha: 0.3),
-          width: 1.2,
-        ),
       ),
       child: Stack(
         children: [
@@ -549,9 +550,9 @@ class _HeroCreateCard extends StatelessWidget {
             right: -20,
             bottom: -20,
             child: Icon(
-              Icons.movie_creation_outlined,
-              size: 160,
-              color: Colors.white.withValues(alpha: 0.05),
+              Icons.auto_awesome_rounded,
+              size: 170,
+              color: Colors.white.withValues(alpha: 0.14),
             ),
           ),
           Padding(
@@ -560,7 +561,10 @@ class _HeroCreateCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
@@ -568,12 +572,12 @@ class _HeroCreateCard extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.auto_awesome, size: 14, color: Color(0xFFD4B8FF)),
+                      Icon(Icons.auto_awesome, size: 14, color: Brand.sun),
                       SizedBox(width: 6),
                       Text(
-                        'AI STUDIO',
+                        'NEW PROJECT',
                         style: TextStyle(
-                          color: Color(0xFFEADBFF),
+                          color: Colors.white,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.0,
@@ -584,20 +588,21 @@ class _HeroCreateCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Bring Your Next Movie\nIdea to Life',
+                  'What are we\nmaking today?',
                   style: TextStyle(
                     fontFamily: Brand.display,
-                    fontSize: 22,
+                    fontSize: 28,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
-                    height: 1.2,
+                    height: 1.1,
+                    letterSpacing: -0.8,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Write scripts, direct camera movements, and generate cinematic 4K video.',
+                  'Start with one idea. Leave with a script and a finished video.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 14,
                     height: 1.4,
                   ),
@@ -609,18 +614,17 @@ class _HeroCreateCard extends StatelessWidget {
                   label: const Text('Start Creating'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: Brand.purple,
-                    elevation: 4,
+                    foregroundColor: Brand.deep,
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 12,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                     textStyle: const TextStyle(
+                      fontFamily: Brand.display,
                       fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                      fontSize: 15,
                     ),
                   ),
                 ),
@@ -654,10 +658,7 @@ class _PromptChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -690,12 +691,12 @@ class _WalletSummaryBanner extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: Brand.violet.withValues(alpha: 0.12),
+              color: Brand.accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.account_balance_wallet_rounded,
-              color: Brand.violet,
+              color: Brand.accent,
               size: 20,
             ),
           ),
@@ -711,7 +712,10 @@ class _WalletSummaryBanner extends StatelessWidget {
                         'Solana Wallet',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -719,7 +723,9 @@ class _WalletSummaryBanner extends StatelessWidget {
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: wallet.isConnected ? Brand.success : Brand.warning,
+                        color: wallet.isConnected
+                            ? Brand.success
+                            : Brand.warning,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -747,4 +753,3 @@ class _WalletSummaryBanner extends StatelessWidget {
     );
   }
 }
-

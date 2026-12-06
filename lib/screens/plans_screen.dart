@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/televoris_api.dart';
+import '../api/app_api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'payments_screen.dart';
@@ -34,7 +34,7 @@ class PlansScreenState extends State<PlansScreen> {
   Future<void> refresh() => _load();
 
   Future<void> _load() async {
-    final api = context.read<TelevorisApi>();
+    final api = context.read<AppApi>();
     setState(() => _error = null);
     try {
       final catalog = await api.plans();
@@ -214,6 +214,7 @@ class PlanTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(Radii.sm),
                       ),
                       textStyle: const TextStyle(
+                        fontFamily: Brand.display,
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),

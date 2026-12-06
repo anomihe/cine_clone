@@ -1,25 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../brand.dart';
 import '../theme.dart';
 
-/// The Televoris wordmark, white on dark backgrounds and purple on light ones.
+/// The logo lockup: the mark on its gradient tile, then the name.
+/// Drawn in code so renaming the app is a one-line change in brand.dart.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key, this.height = 30});
+  const Wordmark({super.key, this.height = 30, this.onDark});
   final double height;
+
+  /// Force white text (for always-dark screens). Defaults to the theme.
+  final bool? onDark;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Image.asset(
-      dark ? 'assets/brand/wordmark_light.png' : 'assets/brand/wordmark.png',
-      height: height,
-      semanticLabel: 'Televoris',
+    final dark = onDark ?? Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: AppBrand.name,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LogoTile(size: height),
+          SizedBox(width: height * 0.32),
+          // Shrinks rather than overflows when space is tight (app bars).
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                AppBrand.name,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: Brand.display,
+                  fontWeight: FontWeight.w800,
+                  fontSize: height * 0.82,
+                  height: 1,
+                  letterSpacing: -height * 0.02,
+                  color: dark ? Colors.white : const Color(0xFF1A1426),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// The mark alone, on a white rounded tile so the purple reads on dark backgrounds.
+/// The mark alone, white on the signature gradient tile.
 class LogoTile extends StatelessWidget {
   const LogoTile({super.key, this.size = 36, this.glow = false});
   final double size;
@@ -33,21 +63,11 @@ class LogoTile extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.14),
+      padding: EdgeInsets.all(size * 0.16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        boxShadow: glow
-            ? [
-                ...scheme.glow(size / 72),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  blurRadius: 2,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
+        gradient: scheme.heroGradient,
+        borderRadius: BorderRadius.circular(size * 0.3),
+        boxShadow: glow ? scheme.glow(size / 72) : null,
       ),
       child: Image.asset('assets/brand/mark.png', fit: BoxFit.contain),
     );
@@ -334,18 +354,8 @@ class GlowBackground extends StatelessWidget {
           scheme.primary,
           dark ? 0.34 : 0.16,
         ),
-        glow(
-          const Alignment(-1.25, 1.05),
-          1.05,
-          Brand.magenta,
-          dark ? 0.12 : 0.07,
-        ),
-        glow(
-          const Alignment(-0.9, -0.6),
-          0.8,
-          Brand.indigo,
-          dark ? 0.10 : 0.05,
-        ),
+        glow(const Alignment(-1.25, 1.05), 1.05, Brand.pop, dark ? 0.12 : 0.07),
+        glow(const Alignment(-0.9, -0.6), 0.8, Brand.cool, dark ? 0.10 : 0.05),
         if (grid)
           Positioned.fill(
             child: IgnorePointer(
@@ -541,8 +551,8 @@ class GradientText extends StatelessWidget {
       blendMode: BlendMode.srcIn,
       shaderCallback: (r) => LinearGradient(
         colors: dark
-            ? const [Color(0xFFB794FF), Brand.magenta]
-            : const [Color(0xFF5B21B6), Color(0xFFC026D3)],
+            ? const [Color(0xFFFF5C8F), Brand.pop]
+            : const [Color(0xFFE8175D), Color(0xFFF4511E)],
       ).createShader(r),
       child: Text(text, style: style),
     );

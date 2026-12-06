@@ -8,21 +8,21 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.televoris.app.wallet</string>
+			<string>com.cineqo.ai.wallet</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>televoris</string>
+				<string>cineqo</string>
 			</array>
 		</dict>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Televoris saves your finished videos to your photo library.</string>
+	<string>CINEQO AI saves your finished videos to your photo library.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Televoris</string>
+	<string>CINEQO AI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,7 +30,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Televoris</string>
+	<string>CINEQO AI</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

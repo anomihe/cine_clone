@@ -1,4 +1,4 @@
-package com.televoris.televoris
+package com.cineqo.ai
 
 import io.flutter.embedding.android.FlutterActivity
 
