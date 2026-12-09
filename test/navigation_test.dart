@@ -7,6 +7,7 @@ import 'package:cineqo/api/api_client.dart';
 import 'package:cineqo/api/app_api.dart';
 import 'package:cineqo/api/models.dart';
 import 'package:cineqo/main.dart';
+import 'package:cineqo/screens/explore_screen.dart';
 import 'package:cineqo/screens/splash_screen.dart';
 import 'package:cineqo/screens/workspace/workspace_screen.dart';
 import 'package:cineqo/state/auth_controller.dart';
@@ -213,5 +214,38 @@ void main() {
 
     // On Explore (tab 0), back is left to the phone (it closes the app).
     expect(await tester.binding.handlePopRoute(), isFalse);
+  });
+
+  testWidgets('redesigned dashboard filters showcase and launches studio modes', (
+    tester,
+  ) async {
+    await pumpApp(tester, signedIn: true);
+
+    expect(find.text('What are we creating?'), findsOneWidget);
+    expect(find.text('Showcase'), findsOneWidget);
+
+    // Filter down to Image items only using the Showcase filter pill inside ExploreScreen.
+    final imageFilter = find
+        .descendant(
+          of: find.byType(ExploreScreen),
+          matching: find.text('Image'),
+        )
+        .last;
+    await tester.tap(imageFilter);
+    await tester.pumpAndSettle();
+    expect(find.text('Sahara Astronaut Ingredient'), findsOneWidget);
+    expect(find.text('Rain-Soaked Shibuya Relic'), findsNothing);
+
+    // Tap the showcase card to inspect its prompt sheet, then Remix into Image tab.
+    await tester.tap(find.text('Sahara Astronaut Ingredient'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remix in Studio'), findsOneWidget);
+
+    await tester.tap(find.text('Remix in Studio'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
   });
 }
