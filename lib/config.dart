@@ -7,7 +7,7 @@ class AppConfig {
   /// once the backend is served from there (or pass API_BASE_URL).
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://efficiency-bumper-deposits-fusion.trycloudflare.com',
+    defaultValue: 'https://cineqo.org',
   );
 
   /// The website, where plans are bought and the full admin lives.
