@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../api/models.dart';
 import '../api/app_api.dart';
+import '../api/models.dart';
 import '../state/workspace_controller.dart';
 import '../theme.dart';
 import '../utils/app_logger.dart';
 import 'account_screen.dart';
-import 'dashboard_screen.dart';
+import 'explore_screen.dart';
 import 'history_screen.dart';
 import 'plans_screen.dart';
-import 'wallet_screen.dart';
 import 'workspace/workspace_screen.dart';
 
-/// Signed-in home shell with 5 primary tabs:
-/// 1. Home (Dashboard)
-/// 2. Create (AI Studio)
-/// 3. Wallet (Center Solana Wallet)
-/// 4. History (Library)
-/// 5. Profile (Account & Settings)
+/// Google Flow–inspired 5-Tab Shell:
+/// 0. Explore ("Flow TV" Showcase & Studio Vault)
+/// 1. Script  (Unified Project Studio — AI Director Chat & Storyboard)
+/// 2. Image   (Unified Project Studio — Imagen Ingredients & Keyframes)
+/// 3. Video   (Unified Project Studio — Veo Cinema & Scenebuilder)
+/// 4. Profile (Credits, Plans, Solana Wallet, Library & AI Preferences)
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -30,8 +29,7 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
   final Set<int> _activatedTabs = {0};
 
-  final _dashboard = GlobalKey<State>();
-  final _history = GlobalKey<HistoryScreenState>();
+  final _explore = GlobalKey<ExploreScreenState>();
   final _account = GlobalKey<AccountScreenState>();
 
   late final WorkspaceController _workspace = WorkspaceController(
@@ -39,10 +37,10 @@ class _HomeShellState extends State<HomeShell> {
   );
 
   static const _tabNames = [
-    'DashboardScreen (Home Tab)',
-    'WorkspaceScreen (Create Tab)',
-    'WalletScreen (Wallet Tab)',
-    'HistoryScreen (History Tab)',
+    'ExploreScreen (Explore Tab)',
+    'WorkspaceScreen (Script Mode)',
+    'WorkspaceScreen (Image Mode)',
+    'WorkspaceScreen (Video Mode)',
     'AccountScreen (Profile Tab)',
   ];
 
@@ -59,28 +57,59 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  int _tabForMode(StudioMode mode) => switch (mode) {
+    StudioMode.script => 1,
+    StudioMode.image => 2,
+    StudioMode.video => 3,
+  };
+
   void _select(int i, {String? prompt}) {
     if (prompt != null && prompt.isNotEmpty) {
       _workspace.startWithIdea(prompt);
     }
 
+    if (i == 1) _workspace.setMode(StudioMode.script);
+    if (i == 2) _workspace.setMode(StudioMode.image);
+    if (i == 3) _workspace.setMode(StudioMode.video);
+
     if (i == _tab) return;
 
     AppLogger.screenLeave(_tabNames[_tab]);
     final firstTime = _activatedTabs.add(i);
+    if (i >= 1 && i <= 3) {
+      _activatedTabs.addAll(const {1, 2, 3});
+    }
     setState(() => _tab = i);
     AppLogger.screenEnter(_tabNames[i]);
 
-    // Keep data fresh on subsequent visits (initial visit is handled by initState)
     if (!firstTime) {
-      if (i == 3) _history.currentState?.refresh();
+      if (i == 0) _explore.currentState?.refresh();
       if (i == 4) _account.currentState?.refresh();
     }
   }
 
   void _openFromHistory(HistoryEntry entry) {
     _workspace.openScript(entry.script.id, latestVideo: entry.latestVideo);
-    _select(1); // Switch to Create tab
+    _select(1);
+  }
+
+  Future<void> _openLibrary(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'HistoryScreen'),
+        builder: (ctx) => Scaffold(
+          body: SafeArea(
+            top: false,
+            child: HistoryScreen(
+              onOpenScript: (entry) {
+                Navigator.of(ctx).pop();
+                _openFromHistory(entry);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openPlans(BuildContext context) async {
@@ -90,25 +119,33 @@ class _HomeShellState extends State<HomeShell> {
         builder: (_) => const PlansScreen(),
       ),
     );
+    _explore.currentState?.refresh();
+    _account.currentState?.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Tabs 1 (Script), 2 (Image), and 3 (Video) share one live Studio child index (1) in IndexedStack
+    // so switching across creative modes keeps full scroll & composer state seamlessly.
+    final stackIndex = switch (_tab) {
+      0 => 0,
+      1 || 2 || 3 => 1,
+      _ => 2,
+    };
+    final studioActivated =
+        _activatedTabs.contains(1) ||
+        _activatedTabs.contains(2) ||
+        _activatedTabs.contains(3);
+
     return ChangeNotifierProvider.value(
       value: _workspace,
       child: ListenableBuilder(
         listenable: _workspace,
         builder: (context, child) => PopScope(
-          // Back navigation:
-          // 1. If on Create tab and deep in workspace steps, back steps through Video -> Script -> Idea.
-          // 2. If on any tab other than Home, back returns to Home (tab 0).
-          // 3. If on Home, allows exiting the app.
           canPop: _tab == 0,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            if (_tab == 1 && _workspace.step != WorkspaceStep.idea) {
-              _workspace.goTo(WorkspaceStep.values[_workspace.step.index - 1]);
-            } else if (_tab != 0) {
+            if (_tab != 0) {
               _select(0);
             }
           },
@@ -116,35 +153,44 @@ class _HomeShellState extends State<HomeShell> {
         ),
         child: Scaffold(
           body: IndexedStack(
-            index: _tab,
+            index: stackIndex,
             children: [
-              // Tab 0: Home / Dashboard
-              DashboardScreen(
-                key: _dashboard,
-                onNavigateToTab: (index, {prompt}) =>
-                    _select(index, prompt: prompt),
+              // Stack 0: Explore ("Flow TV" Showcase)
+              ExploreScreen(
+                key: _explore,
+                onOpenMode: (mode) => _select(_tabForMode(mode)),
+                onRemixShowcase: (item) {
+                  _workspace.applyShowcase(item);
+                  _select(_tabForMode(item.mode));
+                },
                 onOpenScript: _openFromHistory,
+                onOpenLibrary: () => _openLibrary(context),
                 onOpenPlans: () => _openPlans(context),
+                onOpenProfile: () => _select(4),
               ),
 
-              // Tab 1: Create / Workspace
-              _activatedTabs.contains(1)
-                  ? const WorkspaceScreen()
+              // Stack 1: Unified Google Flow Studio (Script • Image • Video)
+              studioActivated
+                  ? WorkspaceScreen(
+                      onModeChanged: (mode) {
+                        final targetTab = _tabForMode(mode);
+                        if (_tab != targetTab) {
+                          AppLogger.screenLeave(_tabNames[_tab]);
+                          setState(() => _tab = targetTab);
+                          AppLogger.screenEnter(_tabNames[targetTab]);
+                        }
+                      },
+                      onOpenPlans: () => _openPlans(context),
+                      onOpenLibrary: () => _openLibrary(context),
+                    )
                   : const SizedBox.shrink(),
 
-              // Tab 2: Wallet (Center Solana Wallet)
-              _activatedTabs.contains(2)
-                  ? DexWalletScreen(onOpenPlans: () => _openPlans(context))
-                  : const SizedBox.shrink(),
-
-              // Tab 3: History
-              _activatedTabs.contains(3)
-                  ? HistoryScreen(key: _history, onOpenScript: _openFromHistory)
-                  : const SizedBox.shrink(),
-
-              // Tab 4: Profile / Account
+              // Stack 2: Profile (Credits, Plans, Solana Wallet, Library & Settings)
               _activatedTabs.contains(4)
-                  ? AccountScreen(key: _account)
+                  ? AccountScreen(
+                      key: _account,
+                      onOpenLibrary: () => _openLibrary(context),
+                    )
                   : const SizedBox.shrink(),
             ],
           ),
@@ -155,28 +201,28 @@ class _HomeShellState extends State<HomeShell> {
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore_rounded),
+                  label: 'Explore',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.add_circle_outline_rounded),
-                  selectedIcon: Icon(Icons.add_circle_rounded),
-                  label: 'Create',
+                  icon: Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: Icon(Icons.chat_bubble_rounded),
+                  label: 'Script',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.account_balance_wallet_outlined),
-                  selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                  label: 'Wallet',
+                  icon: Icon(Icons.auto_awesome_outlined),
+                  selectedIcon: Icon(Icons.auto_awesome_rounded),
+                  label: 'Image',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.collections_bookmark_outlined),
-                  selectedIcon: Icon(Icons.collections_bookmark_rounded),
-                  label: 'Library',
+                  icon: Icon(Icons.movie_filter_outlined),
+                  selectedIcon: Icon(Icons.movie_filter_rounded),
+                  label: 'Video',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.face_outlined),
-                  selectedIcon: Icon(Icons.face_rounded),
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
                   label: 'Profile',
                 ),
               ],
@@ -188,7 +234,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// Lifts the navigation bar off the bottom edge into a rounded floating pill.
 class _FloatingNav extends StatelessWidget {
   const _FloatingNav({required this.child});
   final Widget child;
@@ -197,7 +242,7 @@ class _FloatingNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.glass,

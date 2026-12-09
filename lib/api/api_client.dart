@@ -86,11 +86,14 @@ String errorMessage(Object error) {
 ///
 /// The live API wraps successful replies as `{ success: true, data: ... }`; [send] unwraps them.
 class ApiClient {
-  ApiClient({http.Client? client, this.baseUrl = AppConfig.apiBaseUrl})
-    : _http = client ?? http.Client();
+  ApiClient({http.Client? client, String? baseUrl})
+    : _http = client ?? http.Client(),
+      _baseUrl = baseUrl;
 
   final http.Client _http;
-  final String baseUrl;
+  final String? _baseUrl;
+
+  String get baseUrl => _baseUrl ?? AppConfig.apiBaseUrl;
 
   String? token;
 

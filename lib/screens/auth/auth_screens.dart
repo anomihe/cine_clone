@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_client.dart';
+import '../../api/models.dart';
+import '../../config.dart';
 import '../../state/auth_controller.dart';
 import '../../state/theme_controller.dart';
+import '../../utils/pow_solver.dart';
 import '../../widgets/common.dart';
 import '../../brand.dart';
 
@@ -23,18 +29,34 @@ class _AuthFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         automaticallyImplyLeading: showBack,
         actions: const [_ThemeButton(), SizedBox(width: 8)],
       ),
-      body: GlowBackground(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: GlowBackground(
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  32 +
+                      (bottomInset > 0
+                          ? bottomInset
+                          : MediaQuery.paddingOf(context).bottom),
+                ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
@@ -90,6 +112,7 @@ class _AuthFrame extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -352,6 +375,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _busy = false;
   String? _error;
 
+  AuthChallenge? _prefetchedChallenge;
+  DateTime? _prefetchedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefetchChallenge();
+  }
+
+  Future<void> _prefetchChallenge() async {
+    try {
+      final challenge = await context.read<AuthController>().api.authChallenge();
+      if (!mounted) return;
+      _prefetchedChallenge = challenge;
+      _prefetchedAt = DateTime.now();
+    } catch (_) {
+      // Quietly fall back to fetching on submit if offline or in navigation widget tests.
+    }
+  }
+
+  Future<(AuthChallenge, DateTime)> _consumeOrFetchChallenge() async {
+    final cached = _prefetchedChallenge;
+    final fetchedAt = _prefetchedAt;
+    _prefetchedChallenge = null;
+    _prefetchedAt = null;
+
+    if (cached != null && fetchedAt != null) {
+      final ageSeconds = DateTime.now().difference(fetchedAt).inSeconds;
+      if (ageSeconds < (cached.expiresInSeconds - 20)) {
+        return (cached, fetchedAt);
+      }
+    }
+
+    final freshAt = DateTime.now();
+    final fresh = await context.read<AuthController>().api.authChallenge();
+    return (fresh, freshAt);
+  }
+
   @override
   void dispose() {
     _firstName.dispose();
@@ -369,14 +430,63 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _error = null;
     });
     try {
+      final auth = context.read<AuthController>();
+      final (challenge, issuedLocallyAt) = await _consumeOrFetchChallenge();
+      final powSolution = await PowSolver.solve(
+        challengeId: challenge.challengeId,
+        nonce: challenge.nonce,
+        difficulty: challenge.difficulty,
+      );
+
+      String? turnstileToken;
+      if (challenge.turnstileRequired &&
+          AppConfig.turnstileTokenProvider != null) {
+        turnstileToken = await AppConfig.turnstileTokenProvider!(
+          challenge.turnstileSiteKey,
+        );
+      }
+
+      String? appCheckToken;
+      if (challenge.appCheckRequired &&
+          AppConfig.appCheckTokenProvider != null) {
+        appCheckToken = await AppConfig.appCheckTokenProvider!();
+      }
+
+      // Ensure human behavioral timing floor is satisfied on quick retries.
+      final elapsedMs = DateTime.now().difference(issuedLocallyAt).inMilliseconds;
+      final remainingMs = challenge.minSolveTimeMs - elapsedMs;
+      if (remainingMs > 0) {
+        await Future<void>.delayed(Duration(milliseconds: remainingMs + 40));
+      }
+
       // The backend takes one name field, so first and last name are joined.
       final name = '${_firstName.text.trim()} ${_lastName.text.trim()}';
-      await context.read<AuthController>().register(
-        name,
-        _email.text,
-        _password.text,
+      final email = _email.text.trim();
+      final password = _password.text;
+
+      final pending = await auth.initiateRegistration(
+        name: name,
+        email: email,
+        password: password,
+        challengeId: challenge.challengeId,
+        powSolution: powSolution,
+        turnstileToken: turnstileToken,
+        appCheckToken: appCheckToken,
       );
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'VerifyRegistrationScreen'),
+          builder: (_) => VerifyRegistrationScreen(
+            name: name,
+            email: pending.email.isNotEmpty ? pending.email : email,
+            password: password,
+            initialCooldownSeconds: pending.resendCooldownSeconds,
+            initialMessage: pending.message,
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(
@@ -384,6 +494,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ? 'An account with this email already exists.'
             : errorMessage(e),
       );
+      _prefetchChallenge();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -468,6 +579,226 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+
+class VerifyRegistrationScreen extends StatefulWidget {
+  const VerifyRegistrationScreen({
+    super.key,
+    required this.name,
+    required this.email,
+    required this.password,
+    this.initialCooldownSeconds = 60,
+    this.initialMessage,
+  });
+
+  final String name;
+  final String email;
+  final String password;
+  final int initialCooldownSeconds;
+  final String? initialMessage;
+
+  @override
+  State<VerifyRegistrationScreen> createState() =>
+      _VerifyRegistrationScreenState();
+}
+
+class _VerifyRegistrationScreenState extends State<VerifyRegistrationScreen> {
+  final _form = GlobalKey<FormState>();
+  final _code = TextEditingController();
+  Timer? _cooldownTimer;
+  late int _cooldownRemaining = widget.initialCooldownSeconds;
+  bool _busy = false;
+  bool _resending = false;
+  String? _error;
+  late String? _info = widget.initialMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCooldown(widget.initialCooldownSeconds);
+  }
+
+  void _startCooldown(int seconds) {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownRemaining = seconds.clamp(0, 600));
+    if (_cooldownRemaining <= 0) return;
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownRemaining <= 1) {
+        timer.cancel();
+        setState(() => _cooldownRemaining = 0);
+      } else {
+        setState(() => _cooldownRemaining -= 1);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthController>().verifyRegistration(
+        widget.email,
+        _code.text.trim(),
+      );
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resendCode() async {
+    if (_cooldownRemaining > 0 || _resending || _busy) return;
+    setState(() {
+      _resending = true;
+      _error = null;
+      _info = null;
+    });
+    try {
+      final auth = context.read<AuthController>();
+      final issuedLocallyAt = DateTime.now();
+      final challenge = await auth.api.authChallenge();
+      final powSolution = await PowSolver.solve(
+        challengeId: challenge.challengeId,
+        nonce: challenge.nonce,
+        difficulty: challenge.difficulty,
+      );
+
+      String? turnstileToken;
+      if (challenge.turnstileRequired &&
+          AppConfig.turnstileTokenProvider != null) {
+        turnstileToken = await AppConfig.turnstileTokenProvider!(
+          challenge.turnstileSiteKey,
+        );
+      }
+
+      String? appCheckToken;
+      if (challenge.appCheckRequired &&
+          AppConfig.appCheckTokenProvider != null) {
+        appCheckToken = await AppConfig.appCheckTokenProvider!();
+      }
+
+      final elapsedMs = DateTime.now().difference(issuedLocallyAt).inMilliseconds;
+      final remainingMs = challenge.minSolveTimeMs - elapsedMs;
+      if (remainingMs > 0) {
+        await Future<void>.delayed(Duration(milliseconds: remainingMs + 40));
+      }
+
+      final pending = await auth.initiateRegistration(
+        name: widget.name,
+        email: widget.email,
+        password: widget.password,
+        challengeId: challenge.challengeId,
+        powSolution: powSolution,
+        turnstileToken: turnstileToken,
+        appCheckToken: appCheckToken,
+      );
+
+      if (!mounted) return;
+      setState(() => _info = 'A fresh 6-digit code was sent to ${widget.email}.');
+      _startCooldown(pending.resendCooldownSeconds);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthFrame(
+      showBack: true,
+      title: 'Verify your email',
+      subtitle: 'Enter the 6-digit verification code sent to ${widget.email}.',
+      children: [
+        Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_info != null && _error == null) ...[
+                Notice(message: _info!, tone: Tone.info),
+                const SizedBox(height: 16),
+              ],
+              if (_error != null) ...[
+                Notice(message: _error!),
+                const SizedBox(height: 16),
+              ],
+              TextFormField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 8,
+                ),
+                onFieldSubmitted: (_) => _verify(),
+                validator: (v) {
+                  final digits = v?.trim() ?? '';
+                  if (digits.length != 6) {
+                    return 'Enter the 6-digit verification code';
+                  }
+                  return null;
+                },
+                decoration: const InputDecoration(
+                  labelText: '6-digit code',
+                  hintText: '000000',
+                  prefixIcon: Icon(Icons.verified_user_outlined),
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                height: 52,
+                child: LoadingButton(
+                  label: 'Verify & create account',
+                  loading: _busy,
+                  onPressed: _verify,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: (_cooldownRemaining > 0 || _resending || _busy)
+                    ? null
+                    : _resendCode,
+                child: Text(
+                  _resending
+                      ? 'Sending new code…'
+                      : _cooldownRemaining > 0
+                      ? 'Resend code in ${_cooldownRemaining}s'
+                      : 'Resend verification code',
+                ),
+              ),
+            ],
           ),
         ),
       ],

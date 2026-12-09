@@ -34,6 +34,54 @@ class AppApi {
     ),
   );
 
+  /// Fetches a single-use SHA-256 Proof-of-Work challenge before initiating registration.
+  Future<AuthChallenge> authChallenge() async => AuthChallenge.fromJson(
+    await client.send('GET', '/auth/challenge', anonymous: true),
+  );
+
+  /// Step 1 of hardened registration: submits Proof-of-Work + empty honeypot and triggers 6-digit email OTP.
+  Future<RegistrationChallengeSent> initiateRegistration({
+    required String name,
+    required String email,
+    required String password,
+    required String challengeId,
+    required String powSolution,
+    String website = '',
+    String? turnstileToken,
+    String? appCheckToken,
+  }) async => RegistrationChallengeSent.fromJson(
+    await client.post(
+      '/auth/register/initiate',
+      body: {
+        'name': name,
+        'email': email,
+        'password': password,
+        'challengeId': challengeId,
+        'powSolution': powSolution,
+        'website': website,
+        if (turnstileToken != null && turnstileToken.isNotEmpty)
+          'turnstileToken': turnstileToken,
+      },
+      headers: {
+        if (appCheckToken != null && appCheckToken.isNotEmpty)
+          'X-Firebase-AppCheck': appCheckToken,
+      },
+      anonymous: true,
+    ),
+  );
+
+  /// Step 2 of hardened registration: verifies the 6-digit OTP to create the account and issue a token.
+  Future<AuthResult> verifyRegistration({
+    required String email,
+    required String code,
+  }) async => AuthResult.fromJson(
+    await client.post(
+      '/auth/register/verify',
+      body: {'email': email, 'code': code},
+      anonymous: true,
+    ),
+  );
+
   Future<void> forgotPassword(String email) => client.post(
     '/auth/forgot-password',
     body: {'email': email},
@@ -108,13 +156,20 @@ class AppApi {
 
   /* ---------------- Scripts ---------------- */
 
-  Future<Script> generateScript(String idea, {String? sessionId}) async =>
-      Script.fromJson(
-        await client.post(
-          '/scripts/generate',
-          body: {'idea': idea, 'sessionId': ?sessionId},
-        ),
-      );
+  Future<Script> generateScript(
+    String idea, {
+    String? sessionId,
+    int? targetDurationSec,
+  }) async => Script.fromJson(
+    await client.post(
+      '/scripts/generate',
+      body: {
+        'idea': idea,
+        'sessionId': ?sessionId,
+        if (targetDurationSec != null) 'targetDurationSec': targetDurationSec,
+      },
+    ),
+  );
 
   Future<Script> getScript(String id) async =>
       Script.fromJson(await client.get('/scripts/${_id(id)}'));
@@ -130,6 +185,72 @@ class AppApi {
       },
     ),
   );
+
+  /* ---------------- Explore & Flow Images ("Ingredients") ---------------- */
+
+  Future<List<ShowcaseItem>> explore() async {
+    final res = await client.send('GET', '/explore', anonymous: true);
+    return unwrapList(res, ['showcase']).map(ShowcaseItem.fromJson).toList();
+  }
+
+  Future<List<FlowImage>> images({
+    String? sessionId,
+    bool ingredientsOnly = false,
+  }) async {
+    final res = await client.get(
+      '/images',
+      query: {
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        if (ingredientsOnly) 'ingredientsOnly': '1',
+      },
+    );
+    return unwrapList(res, ['items']).map(FlowImage.fromJson).toList();
+  }
+
+  Future<FlowImage> generateImage({
+    required String prompt,
+    VideoShape aspectRatio = VideoShape.landscape,
+    String? stylePreset,
+    bool isIngredient = false,
+    String? label,
+    String? sessionId,
+    String? scriptId,
+  }) async => FlowImage.fromJson(
+    await client.post(
+      '/images/generate',
+      body: {
+        'prompt': prompt,
+        'aspectRatio': aspectRatio.api,
+        if (stylePreset != null && stylePreset.isNotEmpty)
+          'stylePreset': stylePreset,
+        'isIngredient': isIngredient,
+        if (label != null && label.isNotEmpty) 'label': label,
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        if (scriptId != null && scriptId.isNotEmpty) 'scriptId': scriptId,
+      },
+    ),
+  );
+
+  Future<FlowImage> updateImage(
+    String id, {
+    bool? isIngredient,
+    String? label,
+  }) async => FlowImage.fromJson(
+    await client.patch(
+      '/images/${_id(id)}',
+      body: {
+        if (isIngredient != null) 'isIngredient': isIngredient,
+        if (label != null) 'label': label,
+      },
+    ),
+  );
+
+  Future<void> deleteImage(String id) => client.delete('/images/${_id(id)}');
+
+  Uri imageFileUrl(String id) => client.uri('/images/${_id(id)}/file');
+
+  Future<Uint8List> imageBytes(String id) =>
+      client.bytes('/images/${_id(id)}/file');
 
   /* ---------------- Videos ---------------- */
 
@@ -148,6 +269,37 @@ class AppApi {
       '/videos',
       body: {
         'scriptId': scriptId,
+        'aspectRatio': aspectRatio.api,
+        'durationSec': durationSec,
+      },
+      headers: {'X-Idempotency-Key': idempotencyKey},
+    ),
+  );
+
+  /// Google-Flow direct Text-to-Video / Frame-to-Video / Ingredients-to-Video creation.
+  Future<VideoJob> createFlowVideo({
+    String? prompt,
+    String? scriptId,
+    String? sessionId,
+    String? sourceImageId,
+    List<String> ingredientImageIds = const [],
+    CameraMotion cameraMovement = CameraMotion.auto,
+    required VideoShape aspectRatio,
+    required int durationSec,
+    required String idempotencyKey,
+  }) async => VideoJob.fromJson(
+    await client.post(
+      '/videos',
+      body: {
+        if (scriptId != null && scriptId.isNotEmpty) 'scriptId': scriptId,
+        if (prompt != null && prompt.trim().isNotEmpty)
+          'prompt': prompt.trim(),
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        if (sourceImageId != null && sourceImageId.isNotEmpty)
+          'sourceImageId': sourceImageId,
+        if (ingredientImageIds.isNotEmpty)
+          'ingredientImageIds': ingredientImageIds,
+        'cameraMovement': cameraMovement.api,
         'aspectRatio': aspectRatio.api,
         'durationSec': durationSec,
       },
@@ -199,6 +351,32 @@ class AppApi {
       );
 
   /* ---------------- History ---------------- */
+
+  Future<StudioLibrarySnapshot> studioLibrary() async {
+    final res = await client.get('/history');
+    final m = res is Map<String, dynamic> ? res : const <String, dynamic>{};
+    final scripts = unwrapList(m['scripts']).map(Script.fromJson).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final videos = unwrapList(m['videos']).map(VideoJob.fromJson).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final images = unwrapList(m['images']).map(FlowImage.fromJson).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final byScript = <String, List<VideoJob>>{};
+    for (final v in videos) {
+      if (v.scriptId.isNotEmpty) {
+        byScript.putIfAbsent(v.scriptId, () => []).add(v);
+      }
+    }
+    final entries = scripts
+        .map((s) => HistoryEntry(s, byScript[s.id] ?? const []))
+        .toList();
+    return StudioLibrarySnapshot(
+      scripts: scripts,
+      videos: videos,
+      images: images,
+      entries: entries,
+    );
+  }
 
   Future<List<HistoryEntry>> history() async {
     final res = await client.get('/history');

@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:cineqo/api/api_client.dart';
 import 'package:cineqo/api/app_api.dart';
+import 'package:cineqo/api/models.dart';
 import 'package:cineqo/main.dart';
 import 'package:cineqo/screens/splash_screen.dart';
 import 'package:cineqo/screens/workspace/workspace_screen.dart';
@@ -176,7 +177,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('back goes to Home, and through the Create steps first', (
+  testWidgets('5-tab Google Flow shell syncs Script, Image, Video modes and back returns to Explore', (
     tester,
   ) async {
     await pumpApp(tester, signedIn: true);
@@ -192,21 +193,25 @@ void main() {
     await pressBack(tester);
     expect(tab(), 0);
 
-    await openTab('Create');
+    await openTab('Script');
     expect(tab(), 1);
     final workspace = tester
         .element(find.byType(WorkspaceScreen))
         .read<WorkspaceController>();
-    workspace.goTo(WorkspaceStep.video);
-    await tester.pumpAndSettle();
-    await pressBack(tester);
-    expect(workspace.step, WorkspaceStep.script);
-    await pressBack(tester);
-    expect(workspace.step, WorkspaceStep.idea);
+    expect(workspace.mode, StudioMode.script);
+
+    await openTab('Image');
+    expect(tab(), 2);
+    expect(workspace.mode, StudioMode.image);
+
+    await openTab('Video');
+    expect(tab(), 3);
+    expect(workspace.mode, StudioMode.video);
+
     await pressBack(tester);
     expect(tab(), 0);
 
-    // On Home, back is left to the phone (it closes the app).
+    // On Explore (tab 0), back is left to the phone (it closes the app).
     expect(await tester.binding.handlePopRoute(), isFalse);
   });
 }

@@ -7,7 +7,7 @@ class AppConfig {
   /// once the backend is served from there (or pass API_BASE_URL).
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://api.televoris.com',
+    defaultValue: 'https://efficiency-bumper-deposits-fusion.trycloudflare.com',
   );
 
   /// The website, where plans are bought and the full admin lives.
@@ -31,4 +31,9 @@ class AppConfig {
   static const requestTimeout = Duration(seconds: 60);
   static const videoPollInterval = Duration(seconds: 3);
   static const maxIdeaChars = 3000;
+
+  /// Optional production hooks for Cloudflare Turnstile (Web) and Firebase App Check
+  /// (Apple App Attest / Google Play Integrity) when enabled on the backend.
+  static Future<String?> Function(String? siteKey)? turnstileTokenProvider;
+  static Future<String?> Function()? appCheckTokenProvider;
 }

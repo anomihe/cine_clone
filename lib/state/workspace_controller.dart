@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -12,18 +13,60 @@ enum SaveState { saved, dirty, saving, error }
 
 enum WorkspaceStep { idea, script, video }
 
-/// The create flow: chat about an idea, generate and edit a script, then make the video.
+/// Unified Google Flow Studio controller managing:
+/// 1. Script & AI Director Chat
+/// 2. Image Generation ("Ingredients" & Storyboard Keyframes)
+/// 3. Video Generation (Text-to-Video, Script-to-Video, Frame/Ingredients-to-Video & Scenebuilder)
 class WorkspaceController extends ChangeNotifier {
   WorkspaceController(this.api) {
     loadOptions();
+    loadImages();
+  }
+
+  static const List<String> imageStylePresets = [
+    '35mm Anamorphic',
+    'Cyberpunk Neon',
+    'Golden Hour',
+    'Film Noir',
+    'Anime Keyframe',
+    'Studio Portrait',
+    'Documentary Raw',
+    '3D Cinema',
+  ];
+
+  /// Target story/ad durations supported by CINEQO AI's multi-scene stitcher (up to 5 minutes).
+  static const List<int> storyDurationPresets = [15, 30, 60, 120, 300];
+
+  static String formatDurationLabel(int sec) {
+    if (sec >= 60 && sec % 60 == 0) {
+      final mins = sec ~/ 60;
+      return '${mins}m';
+    }
+    if (sec > 60) {
+      return '${sec ~/ 60}m ${sec % 60}s';
+    }
+    return '${sec}s';
+  }
+
+  static int creditCostForDuration(int sec) {
+    if (sec <= 15) return 1;
+    if (sec <= 30) return 2;
+    if (sec <= 60) return 4;
+    if (sec <= 120) return 8;
+    return 15;
   }
 
   final AppApi api;
   bool _disposed = false;
 
+  StudioMode mode = StudioMode.script;
   WorkspaceStep step = WorkspaceStep.idea;
 
-  /* Chat */
+  /// Pre-populated text pushed into the bottom Omnibox when remixing or sending across modes.
+  String? composerDraft;
+  int composerRevision = 0;
+
+  /* ---------------- Chat ---------------- */
   String? sessionId;
   String? sessionTitle;
   List<ChatMessage> messages = [];
@@ -31,8 +74,9 @@ class WorkspaceController extends ChangeNotifier {
   String? chatError;
   String? pendingIdea;
 
-  /* Script */
+  /* ---------------- Script ---------------- */
   Script? draft;
+  int scriptTargetDurationSec = 60;
   bool generating = false;
   bool loadingScript = false;
   String? generateError;
@@ -40,11 +84,29 @@ class WorkspaceController extends ChangeNotifier {
   String? saveError;
   Timer? _autosave;
 
-  /* Video */
+  /* ---------------- Images & Ingredients ---------------- */
+  List<FlowImage> images = [];
+  final Map<String, Uint8List> imageBytesCache = {};
+  final Set<String> _fetchingImageIds = {};
+  bool loadingImages = false;
+  bool generatingImage = false;
+  String? imageError;
+  VideoShape imageAspectRatio = VideoShape.landscape;
+  String imageStyle = imageStylePresets.first;
+  bool pinNextAsIngredient = false;
+
+  List<FlowImage> get ingredients =>
+      images.where((img) => img.isIngredient).toList();
+
+  /* ---------------- Video & Scenebuilder ---------------- */
   VideoOptions? options;
   String? optionsError;
   VideoShape? aspectRatio;
   int? duration;
+  CameraMotion cameraMotion = CameraMotion.auto;
+  FlowImage? startFrame;
+  final Set<String> selectedIngredientIds = {};
+  List<VideoJob> projectVideos = [];
   bool submitting = false;
   ApiException? submitError;
   String? _idempotencyKey;
@@ -52,9 +114,86 @@ class WorkspaceController extends ChangeNotifier {
   String? pollError;
   Timer? _poll;
 
+  String get projectTitle {
+    if (draft != null && draft!.title.trim().isNotEmpty) return draft!.title;
+    if (sessionTitle != null && sessionTitle!.trim().isNotEmpty) {
+      return sessionTitle!;
+    }
+    return 'New Flow Project';
+  }
+
+  void setMode(StudioMode m) {
+    mode = m;
+    step = switch (m) {
+      StudioMode.script => draft != null ? WorkspaceStep.script : WorkspaceStep.idea,
+      StudioMode.image => WorkspaceStep.idea,
+      StudioMode.video => WorkspaceStep.video,
+    };
+    _notify();
+  }
+
   void goTo(WorkspaceStep s) {
     step = s;
+    mode = switch (s) {
+      WorkspaceStep.idea || WorkspaceStep.script => StudioMode.script,
+      WorkspaceStep.video => StudioMode.video,
+    };
     _notify();
+  }
+
+  void setComposerPrompt(String text) {
+    composerDraft = text;
+    composerRevision++;
+    _notify();
+  }
+
+  /* ---------------- Flow Flywheel Cross-Mode Bridges ---------------- */
+
+  /// Remixes a Showcase card from Explore directly into the Studio omnibox & settings.
+  void applyShowcase(ShowcaseItem item) {
+    aspectRatio = item.aspectRatio;
+    imageAspectRatio = item.aspectRatio;
+    cameraMotion = item.cameraMovement;
+    if (item.stylePreset != null && item.stylePreset!.isNotEmpty) {
+      imageStyle = item.stylePreset!;
+    }
+    if (options != null && options!.durations.contains(item.durationSec)) {
+      duration = item.durationSec;
+    }
+    setMode(item.mode);
+    setComposerPrompt(item.prompt);
+  }
+
+  /// Generates a keyframe image right from a script scene card and switches to Image mode.
+  Future<FlowImage?> generateFrameForScene(Scene scene) async {
+    setMode(StudioMode.image);
+    return generateFlowImage(
+      scene.visual,
+      asIngredient: true,
+      label: 'Scene ${scene.number} Keyframe',
+    );
+  }
+
+  /// Pins a generated image as the Video Start Frame and opens Video mode.
+  void animateImageToVideo(FlowImage img) {
+    startFrame = img;
+    aspectRatio = img.aspectRatio;
+    _idempotencyKey = null;
+    setMode(StudioMode.video);
+    setComposerPrompt(img.prompt);
+  }
+
+  /// Sends a script scene's visual description & timing into Video mode.
+  void animateSceneToVideo(Scene scene) {
+    if (options != null && options!.durations.contains(scene.durationSec)) {
+      duration = scene.durationSec;
+    }
+    if (scene.cameraMovement != null) {
+      cameraMotion = CameraMotion.parse(scene.cameraMovement);
+    }
+    _idempotencyKey = null;
+    setMode(StudioMode.video);
+    setComposerPrompt(scene.visual);
   }
 
   /* ---------------- Chat ---------------- */
@@ -85,7 +224,7 @@ class WorkspaceController extends ChangeNotifier {
   void startWithIdea(String idea) {
     startOver();
     pendingIdea = idea;
-    _notify();
+    setComposerPrompt(idea);
   }
 
   /// Reopens a past chat from the server.
@@ -107,13 +246,18 @@ class WorkspaceController extends ChangeNotifier {
 
   /* ---------------- Script ---------------- */
 
+  void setScriptTargetDuration(int seconds) {
+    scriptTargetDurationSec = seconds.clamp(15, 300);
+    duration = scriptTargetDurationSec;
+    _notify();
+  }
+
   Future<bool> generateScript([String? typedIdea]) async {
     if (generating) return false;
     generating = true;
     generateError = null;
     _notify();
     try {
-      // The idea is the typed text, or else what the person said in the chat.
       final fromChat = messages
           .where((m) => m.isUser)
           .map((m) => m.content)
@@ -121,17 +265,24 @@ class WorkspaceController extends ChangeNotifier {
       var idea = (typedIdea?.trim().isNotEmpty ?? false)
           ? typedIdea!.trim()
           : fromChat;
-      if (idea.length > AppConfig.maxIdeaChars)
+      if (idea.length > AppConfig.maxIdeaChars) {
         idea = idea.substring(idea.length - AppConfig.maxIdeaChars);
+      }
       if (idea.isEmpty) {
-        generateError = 'Describe your idea first.';
+        generateError = 'Describe your story or ad idea first.';
         return false;
       }
-      final s = await api.generateScript(idea, sessionId: sessionId);
+      final s = await api.generateScript(
+        idea,
+        sessionId: sessionId,
+        targetDurationSec: scriptTargetDurationSec,
+      );
       draft = s;
+      sessionId ??= s.sessionId;
+      duration = scriptTargetDurationSec;
       saveState = SaveState.saved;
-      _resetVideo();
       step = WorkspaceStep.script;
+      mode = StudioMode.script;
       return true;
     } catch (e) {
       generateError = errorMessage(e);
@@ -142,17 +293,40 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Opens a saved script, from History.
+  /// Generates up to 4 keyframe Ingredient images from the active script scenes (capped at 4 per
+  /// batch so long 2–5 min scripts never exhaust image API credits) and switches to Image mode.
+  Future<void> generateScriptKeyframes() async {
+    final d = draft;
+    if (d == null || d.scenes.isEmpty || generatingImage) return;
+    setMode(StudioMode.image);
+    final maxKeyframes = min(3, d.scenes.length);
+    for (var i = 0; i < maxKeyframes; i++) {
+      final scene = d.scenes[i];
+      if (scene.visual.trim().isEmpty) continue;
+      final created = await generateFlowImage(
+        scene.visual,
+        asIngredient: true,
+        label: 'Scene ${scene.number} Keyframe',
+      );
+      if (created != null && i == 0 && startFrame == null) {
+        startFrame = created;
+      }
+    }
+  }
+
+  /// Opens a saved script from Library / Explore.
   Future<void> openScript(String scriptId, {VideoJob? latestVideo}) async {
     startOver();
     loadingScript = true;
     step = WorkspaceStep.script;
+    mode = StudioMode.script;
     _notify();
     try {
       draft = await api.getScript(scriptId);
       sessionId = draft!.sessionId;
       if (latestVideo != null) {
         job = latestVideo;
+        _upsertProjectVideo(latestVideo);
         if (latestVideo.inFlight) _startPolling();
       }
     } catch (e) {
@@ -165,14 +339,13 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Applies an edit to the draft and saves it shortly after typing stops.
   void edit(void Function(Script s) change) {
     final d = draft;
     if (d == null) return;
     change(d);
     saveState = SaveState.dirty;
     saveError = null;
-    _idempotencyKey = null; // an edited script is a different request
+    _idempotencyKey = null;
     _autosave?.cancel();
     _autosave = Timer(const Duration(milliseconds: 1500), save);
     _notify();
@@ -203,7 +376,6 @@ class WorkspaceController extends ChangeNotifier {
     if (saveState == SaveState.saved) return true;
     saveState = SaveState.saving;
     _notify();
-    // Send a snapshot, so edits made while the request is in flight are kept.
     final snapshot = d.copy();
     try {
       await api.updateScript(snapshot);
@@ -218,19 +390,145 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /* ---------------- Video ---------------- */
+  /* ---------------- Images & Ingredients ---------------- */
+
+  Future<void> loadImages() async {
+    if (loadingImages) return;
+    loadingImages = true;
+    imageError = null;
+    _notify();
+    try {
+      images = await api.images();
+    } catch (e) {
+      // Silently ignore before auth token is ready (e.g. widget tests)
+      if (api.client.token != null) imageError = errorMessage(e);
+    } finally {
+      loadingImages = false;
+      _notify();
+    }
+  }
+
+  void setImageAspectRatio(VideoShape r) {
+    imageAspectRatio = r;
+    _notify();
+  }
+
+  void setImageStyle(String style) {
+    imageStyle = style;
+    _notify();
+  }
+
+  void setPinNextAsIngredient(bool value) {
+    pinNextAsIngredient = value;
+    _notify();
+  }
+
+  Future<FlowImage?> generateFlowImage(
+    String promptText, {
+    bool? asIngredient,
+    String? label,
+  }) async {
+    final clean = promptText.trim();
+    if (clean.isEmpty || generatingImage) return null;
+    generatingImage = true;
+    imageError = null;
+    _notify();
+    try {
+      final created = await api.generateImage(
+        prompt: clean,
+        aspectRatio: imageAspectRatio,
+        stylePreset: imageStyle,
+        isIngredient: asIngredient ?? pinNextAsIngredient,
+        label: label,
+        sessionId: sessionId,
+        scriptId: draft?.id,
+      );
+      images = [created, ...images];
+      unawaited(ensureImageBytes(created.id));
+      return created;
+    } catch (e) {
+      imageError = errorMessage(e);
+      return null;
+    } finally {
+      generatingImage = false;
+      _notify();
+    }
+  }
+
+  Future<void> toggleIngredient(FlowImage img) async {
+    final nextVal = !img.isIngredient;
+    final idx = images.indexWhere((i) => i.id == img.id);
+    if (idx != -1) {
+      images = [
+        ...images.sublist(0, idx),
+        img.copyWith(isIngredient: nextVal),
+        ...images.sublist(idx + 1),
+      ];
+      if (!nextVal) selectedIngredientIds.remove(img.id);
+      _notify();
+    }
+    try {
+      final saved = await api.updateImage(img.id, isIngredient: nextVal);
+      final i2 = images.indexWhere((i) => i.id == img.id);
+      if (i2 != -1) {
+        images = [
+          ...images.sublist(0, i2),
+          saved,
+          ...images.sublist(i2 + 1),
+        ];
+        _notify();
+      }
+    } catch (e) {
+      imageError = errorMessage(e);
+      _notify();
+    }
+  }
+
+  Future<void> deleteFlowImage(FlowImage img) async {
+    images = images.where((i) => i.id != img.id).toList();
+    imageBytesCache.remove(img.id);
+    selectedIngredientIds.remove(img.id);
+    if (startFrame?.id == img.id) startFrame = null;
+    _notify();
+    try {
+      await api.deleteImage(img.id);
+    } catch (_) {
+      // Best-effort cleanup
+    }
+  }
+
+  Future<Uint8List?> ensureImageBytes(String imageId) async {
+    final cached = imageBytesCache[imageId];
+    if (cached != null) return cached;
+    if (_fetchingImageIds.contains(imageId)) return null;
+    _fetchingImageIds.add(imageId);
+    try {
+      final bytes = await api.imageBytes(imageId);
+      imageBytesCache[imageId] = bytes;
+      _notify();
+      return bytes;
+    } catch (_) {
+      return null;
+    } finally {
+      _fetchingImageIds.remove(imageId);
+    }
+  }
+
+  /* ---------------- Video & Scenebuilder ---------------- */
 
   Future<void> loadOptions() async {
     optionsError = null;
     try {
       final o = await api.videoOptions();
       options = o;
-      if (aspectRatio == null || !o.aspectRatios.contains(aspectRatio))
+      if (aspectRatio == null || !o.aspectRatios.contains(aspectRatio)) {
         aspectRatio = o.aspectRatios.first;
-      if (duration == null || !o.durations.contains(duration))
+      }
+      if (duration == null || !o.durations.contains(duration)) {
         duration = o.durations.first;
+      }
     } catch (e) {
-      optionsError = errorMessage(e);
+      if (api.client.token != null) optionsError = errorMessage(e);
     }
     _notify();
   }
@@ -247,40 +545,92 @@ class WorkspaceController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> submitVideo() async {
+  void setCameraMotion(CameraMotion motion) {
+    cameraMotion = motion;
+    _idempotencyKey = null;
+    _notify();
+  }
+
+  void attachStartFrame(FlowImage? img) {
+    startFrame = img;
+    if (img != null) aspectRatio = img.aspectRatio;
+    _idempotencyKey = null;
+    _notify();
+  }
+
+  void toggleVideoIngredient(String imageId) {
+    if (selectedIngredientIds.contains(imageId)) {
+      selectedIngredientIds.remove(imageId);
+    } else if (selectedIngredientIds.length < 4) {
+      selectedIngredientIds.add(imageId);
+    }
+    _idempotencyKey = null;
+    _notify();
+  }
+
+  void selectProjectVideo(VideoJob v) {
+    job = v;
+    if (v.inFlight) {
+      _startPolling();
+    } else {
+      _poll?.cancel();
+    }
+    _notify();
+  }
+
+  /// Legacy script-based video submission entry point.
+  Future<void> submitVideo() => submitFlowVideo('');
+
+  /// Unified Google-Flow video generation: works from a direct prompt, an attached Start Frame /
+  /// Ingredients, or the active Script scenes!
+  Future<void> submitFlowVideo(String typedPrompt) async {
+    if (submitting) return;
+    final cleanPrompt = typedPrompt.trim();
     final d = draft;
-    if (d == null || aspectRatio == null || duration == null || submitting)
+    final frame = startFrame;
+
+    if (cleanPrompt.isEmpty && d == null && frame == null) {
+      submitError = ApiException(
+        400,
+        'VALIDATION_FAILED',
+        'Describe your shot, attach a Start Frame, or generate a script first.',
+      );
+      _notify();
       return;
+    }
+
+    final targetRatio = aspectRatio ?? VideoShape.landscape;
+    final targetDuration = duration ?? (options?.durations.firstOrNull ?? 6);
+
     submitting = true;
     submitError = null;
     _notify();
     try {
-      if (saveState != SaveState.saved && !await save()) return;
-      // The same key is reused if this exact request is retried after a network error.
+      if (d != null && cleanPrompt.isEmpty && saveState != SaveState.saved) {
+        if (!await save()) return;
+      }
       _idempotencyKey ??= _newKey();
-      final created = await api.createVideo(
-        scriptId: d.id,
-        aspectRatio: aspectRatio!,
-        durationSec: duration!,
+
+      final created = await api.createFlowVideo(
+        prompt: cleanPrompt.isNotEmpty ? cleanPrompt : frame?.prompt,
+        scriptId: cleanPrompt.isEmpty ? d?.id : null,
+        sessionId: sessionId,
+        sourceImageId: frame?.id,
+        ingredientImageIds: selectedIngredientIds.toList(),
+        cameraMovement: cameraMotion,
+        aspectRatio: targetRatio,
+        durationSec: targetDuration,
         idempotencyKey: _idempotencyKey!,
       );
       _idempotencyKey = null;
       job = created;
+      _upsertProjectVideo(created);
       step = WorkspaceStep.video;
+      mode = StudioMode.video;
       _startPolling();
-      loadOptions(); // refresh the usage counter
+      loadOptions();
     } on ApiException catch (e) {
       if (!e.isNetwork) _idempotencyKey = null;
-      final existing = e.details?['videoId'];
-      if (e.status == 409 && existing is String && existing.isNotEmpty) {
-        // The same request was already accepted: follow that video instead of failing.
-        job = await api
-            .video(existing)
-            .catchError((_) => _placeholderJob(existing, d));
-        step = WorkspaceStep.video;
-        _startPolling();
-        return;
-      }
       submitError = e;
       if (e.isLimitReached) loadOptions();
     } catch (e) {
@@ -291,17 +641,38 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  /// Polls until the job finishes. On errors it backs off (3s, 6s, 12s… up to 30s) and keeps
-  /// the last known state on screen, as the web app does.
+  void _upsertProjectVideo(VideoJob v) {
+    final idx = projectVideos.indexWhere((item) => item.id == v.id);
+    if (idx == -1) {
+      projectVideos = [v, ...projectVideos];
+    } else {
+      projectVideos = [
+        ...projectVideos.sublist(0, idx),
+        v,
+        ...projectVideos.sublist(idx + 1),
+      ];
+    }
+  }
+
+  static const int _maxPollAttempts = 180;
+  int _pollFailures = 0;
+  int _pollAttempts = 0;
+
   void _startPolling() {
     _poll?.cancel();
     _pollFailures = 0;
+    _pollAttempts = 0;
     _scheduleNextPoll();
   }
 
-  int _pollFailures = 0;
-
   void _scheduleNextPoll() {
+    if (_pollAttempts >= _maxPollAttempts) {
+      pollError =
+          'Background render is taking longer than expected. Tap Refresh or check your Library shortly.';
+      _notify();
+      return;
+    }
+    _pollAttempts++;
     final base = AppConfig.videoPollInterval;
     final delay = _pollFailures == 0
         ? base
@@ -320,7 +691,8 @@ class WorkspaceController extends ChangeNotifier {
     if (current == null) return;
     try {
       final fresh = await api.video(current.id);
-      if (job?.id != current.id) return; // the person moved on meanwhile
+      _upsertProjectVideo(fresh);
+      if (job?.id != current.id) return;
       job = fresh;
       pollError = null;
       _pollFailures = 0;
@@ -331,23 +703,12 @@ class WorkspaceController extends ChangeNotifier {
     _notify();
   }
 
-  /// Back to the settings to make another video from the same script.
   void newVideo() {
     _resetVideo();
     step = WorkspaceStep.video;
+    mode = StudioMode.video;
     _notify();
   }
-
-  VideoJob _placeholderJob(String id, Script d) => VideoJob(
-    id: id,
-    scriptId: d.id,
-    scriptTitle: d.title,
-    status: VideoStatus.queued,
-    aspectRatio: aspectRatio ?? VideoShape.landscape,
-    durationSec: duration ?? 5,
-    createdAt: DateTime.now(),
-    updatedAt: DateTime.now(),
-  );
 
   void _resetVideo() {
     _poll?.cancel();
@@ -368,6 +729,9 @@ class WorkspaceController extends ChangeNotifier {
     generateError = null;
     saveState = SaveState.saved;
     saveError = null;
+    startFrame = null;
+    selectedIngredientIds.clear();
+    projectVideos = [];
     step = WorkspaceStep.idea;
     _notify();
   }

@@ -70,6 +70,29 @@ class AuthController extends ChangeNotifier {
   Future<void> register(String name, String email, String password) =>
       _signIn(api.register(name.trim(), email.trim(), password));
 
+  /// Step 1 of hardened registration: validates PoW challenge and dispatches a 6-digit email OTP.
+  Future<RegistrationChallengeSent> initiateRegistration({
+    required String name,
+    required String email,
+    required String password,
+    required String challengeId,
+    required String powSolution,
+    String? turnstileToken,
+    String? appCheckToken,
+  }) => api.initiateRegistration(
+    name: name.trim(),
+    email: email.trim(),
+    password: password,
+    challengeId: challengeId,
+    powSolution: powSolution,
+    turnstileToken: turnstileToken,
+    appCheckToken: appCheckToken,
+  );
+
+  /// Step 2 of hardened registration: verifies the 6-digit OTP and signs the user in.
+  Future<void> verifyRegistration(String email, String code) =>
+      _signIn(api.verifyRegistration(email: email.trim(), code: code.trim()));
+
   Future<void> _signIn(Future<AuthResult> call) async {
     final res = await call;
     api.client.token = res.token;

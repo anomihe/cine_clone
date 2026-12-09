@@ -1,872 +1,1484 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/models.dart';
+import '../../state/auth_controller.dart';
 import '../../state/workspace_controller.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/video_view.dart';
 import 'past_chats_screen.dart';
-import '../../brand.dart';
 
-/// The create flow in three steps: Idea (chat), Script (edit) and Video (settings, progress, result).
-class WorkspaceScreen extends StatelessWidget {
-  const WorkspaceScreen({super.key});
+/// Unified Google Flow–inspired AI Filmmaking Studio:
+/// One active Project Workspace with seamless transitions across:
+///  • Script & AI Director Chat (conversation + interactive multi-scene storyboard)
+///  • Image Generation ("Ingredients" & Storyboard Keyframes via Gemini / Imagen)
+///  • Video Generation (Veo Text-to-Video, Frame/Ingredient-to-Video, Camera Motion & Scenebuilder)
+class WorkspaceScreen extends StatefulWidget {
+  const WorkspaceScreen({
+    super.key,
+    this.onModeChanged,
+    this.onOpenPlans,
+    this.onOpenLibrary,
+  });
+
+  final ValueChanged<StudioMode>? onModeChanged;
+  final VoidCallback? onOpenPlans;
+  final VoidCallback? onOpenLibrary;
 
   @override
-  Widget build(BuildContext context) {
-    final ws = context.watch<WorkspaceController>();
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [LogoTile(size: 32), SizedBox(width: 12), Text('Create')],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Past chats',
-            icon: const Icon(Icons.forum_outlined),
-            onPressed: () async {
-              final session = await Navigator.of(context).push<ChatSession>(
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: 'PastChatsScreen'),
-                  builder: (_) => const PastChatsScreen(),
-                ),
-              );
-              if (session != null) ws.openSession(session);
-            },
-          ),
-          IconButton(
-            tooltip: 'Start over',
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: ws.messages.isEmpty && ws.draft == null
-                ? null
-                : () => _confirmStartOver(context, ws),
-          ),
-          const SizedBox(width: 4),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(64),
-          child: _StepBar(step: ws.step, onTap: ws.goTo),
-        ),
-      ),
-      body: switch (ws.step) {
-        WorkspaceStep.idea => const _IdeaStep(),
-        WorkspaceStep.script => const _ScriptStep(),
-        WorkspaceStep.video => const _VideoStep(),
-      },
-    );
-  }
-
-  Future<void> _confirmStartOver(
-    BuildContext context,
-    WorkspaceController ws,
-  ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Start a new project?'),
-        content: const Text(
-          'Your current chat and script stay saved in History and Past chats.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Start over'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) ws.startOver();
-  }
+  State<WorkspaceScreen> createState() => _WorkspaceScreenState();
 }
 
-/// Idea → Script → Video, with numbered steps joined by a progress line.
-class _StepBar extends StatelessWidget {
-  const _StepBar({required this.step, required this.onTap});
-  final WorkspaceStep step;
-  final ValueChanged<WorkspaceStep> onTap;
-
-  static const _labels = ['Idea', 'Script', 'Video'];
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            for (final s in WorkspaceStep.values)
-              Expanded(child: _segment(context, scheme, s)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _segment(BuildContext context, ColorScheme scheme, WorkspaceStep s) {
-    final i = s.index;
-    final active = s == step;
-    final done = i < step.index;
-    final fg = active ? Colors.white : scheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
-      selected: active,
-      label: _labels[i],
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(s),
-        child: AnimatedContainer(
-          duration: Motion.medium,
-          curve: Motion.standard,
-          height: 38,
-          decoration: BoxDecoration(
-            gradient: active ? scheme.brandGradient : null,
-            borderRadius: BorderRadius.circular(99),
-            boxShadow: active ? scheme.glow(0.35) : null,
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: Motion.fast,
-                  child: done
-                      ? Icon(
-                          Icons.check_circle_rounded,
-                          key: const ValueKey('done'),
-                          size: 16,
-                          color: scheme.primary,
-                        )
-                      : Text(
-                          '${i + 1}',
-                          key: const ValueKey('n'),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            color: fg.withValues(alpha: active ? 0.8 : 1),
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  _labels[i],
-                  style: TextStyle(
-                    fontFamily: Brand.display,
-                    fontWeight: active || done
-                        ? FontWeight.w700
-                        : FontWeight.w600,
-                    fontSize: 14,
-                    color: done ? scheme.onSurface : fg,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Idea                                                                */
-/* ------------------------------------------------------------------ */
-
-class _IdeaStep extends StatefulWidget {
-  const _IdeaStep();
-
-  @override
-  State<_IdeaStep> createState() => _IdeaStepState();
-}
-
-class _IdeaStepState extends State<_IdeaStep> {
-  final _input = TextEditingController();
-  final _scroll = ScrollController();
-
-  static const _starters = [
-    (Icons.rocket_launch_outlined, 'A lone astronaut finds a garden on Mars'),
-    (
-      Icons.local_cafe_outlined,
-      'A 30-second ad for a neighbourhood coffee shop',
-    ),
-    (Icons.wb_twilight_rounded, 'A street food vendor in Lagos at dawn'),
-  ];
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final ws = context.watch<WorkspaceController>();
-    if (ws.pendingIdea != null && ws.pendingIdea!.isNotEmpty) {
-      final idea = ws.pendingIdea!;
-      ws.pendingIdea = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _input.text = idea;
-          _input.selection = TextSelection.fromPosition(
-            TextPosition(offset: idea.length),
-          );
-        }
-      });
-    }
-  }
+class _WorkspaceScreenState extends State<WorkspaceScreen> {
+  final _promptCtrl = TextEditingController();
+  int _lastSeenRevision = -1;
+  bool _ingredientsOnlyFilter = false;
+  bool _showChatInScriptMode = false;
 
   @override
   void dispose() {
-    _input.dispose();
-    _scroll.dispose();
+    _promptCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _send([String? text]) async {
-    final ws = context.read<WorkspaceController>();
-    final value = text ?? _input.text;
-    if (value.trim().isEmpty) return;
-    _input.clear();
-    try {
-      await ws.send(value);
-    } catch (_) {
-      // Give the text back so nothing is lost.
-      if (_input.text.isEmpty) _input.text = value;
-    }
-    _toBottom();
-  }
-
-  void _toBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
+  void _syncComposerFromController(WorkspaceController ws) {
+    if (ws.composerRevision != _lastSeenRevision) {
+      _lastSeenRevision = ws.composerRevision;
+      if (ws.composerDraft != null) {
+        _promptCtrl.text = ws.composerDraft!;
+        _promptCtrl.selection = TextSelection.collapsed(
+          offset: _promptCtrl.text.length,
         );
       }
-    });
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.watch<WorkspaceController>();
-    final scheme = Theme.of(context).colorScheme;
-    final hasUserText = ws.messages.any((m) => m.isUser);
-    if (ws.chatPending) _toBottom();
-
-    return Column(
-      children: [
-        Expanded(
-          child: ws.messages.isEmpty && !ws.chatPending
-              ? GlowBackground(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                    children: [
-                      FadeSlideIn(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-                              decoration: BoxDecoration(
-                                color: scheme.glass,
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(
-                                  color: scheme.outlineVariant,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_awesome,
-                                    size: 15,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'AI video studio',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              'What do you want to',
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
-                            ),
-                            GradientText(
-                              'make today?',
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Describe an idea and chat it through. When it feels right, generate a scene-by-scene script.',
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      const FadeSlideIn(
-                        delay: Duration(milliseconds: 100),
-                        child: SectionLabel('Try one of these'),
-                      ),
-                      for (final (i, (icon, s)) in _starters.indexed)
-                        FadeSlideIn(
-                          delay: Duration(milliseconds: 160 + 70 * i),
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _StarterCard(
-                              icon: icon,
-                              text: s,
-                              onTap: () => _send(s),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  itemCount: ws.messages.length + (ws.chatPending ? 1 : 0),
-                  itemBuilder: (context, i) {
-                    if (i == ws.messages.length) return const _TypingBubble();
-                    return _MessageBubble(message: ws.messages[i]);
-                  },
-                ),
-        ),
-        if (ws.chatError != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Notice(message: ws.chatError!),
-          ),
-        if (ws.generateError != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Notice(message: ws.generateError!),
-          ),
-        if (hasUserText || ws.draft != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: ws.draft != null && !ws.generating
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => ws.generateScript(),
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Regenerate'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: LoadingButton(
-                            onPressed: () => ws.goTo(WorkspaceStep.script),
-                            icon: Icons.description_outlined,
-                            label: 'Open script',
-                          ),
-                        ),
-                      ],
-                    )
-                  : LoadingButton(
-                      label: ws.generating
-                          ? 'Writing your script…'
-                          : 'Generate script',
-                      icon: Icons.auto_awesome,
-                      loading: ws.generating,
-                      onPressed: ws.chatPending
-                          ? null
-                          : () => ws.generateScript(),
-                    ),
-            ),
-          ),
-        _Composer(controller: _input, enabled: !ws.chatPending, onSend: _send),
-      ],
-    );
-  }
-}
-
-/// One suggested idea on the empty Create screen.
-class _StarterCard extends StatelessWidget {
-  const _StarterCard({
-    required this.icon,
-    required this.text,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Pressable(
-      child: Material(
-        color: scheme.glass,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: scheme.brandGradient,
-                    borderRadius: BorderRadius.circular(13),
-                    boxShadow: scheme.glow(0.4),
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 21),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.arrow_outward_rounded,
-                    size: 16,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Composer extends StatefulWidget {
-  const _Composer({
-    required this.controller,
-    required this.enabled,
-    required this.onSend,
-  });
-  final TextEditingController controller;
-  final bool enabled;
-  final void Function([String?]) onSend;
-
-  @override
-  State<_Composer> createState() => _ComposerState();
-}
-
-class _ComposerState extends State<_Composer> {
-  final _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() => setState(() {}));
+  void _switchMode(WorkspaceController ws, StudioMode next) {
+    ws.setMode(next);
+    widget.onModeChanged?.call(next);
   }
 
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
+  Future<void> _submitOmnibox(WorkspaceController ws) async {
+    final text = _promptCtrl.text.trim();
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    switch (ws.mode) {
+      case StudioMode.script:
+        if (text.isEmpty) return;
+        _promptCtrl.clear();
+        setState(() => _showChatInScriptMode = true);
+        try {
+          await ws.send(text);
+        } catch (_) {}
+      case StudioMode.image:
+        if (text.isEmpty) return;
+        final created = await ws.generateFlowImage(text);
+        if (created != null) _promptCtrl.clear();
+      case StudioMode.video:
+        await ws.submitFlowVideo(text);
+        if (ws.submitError == null) _promptCtrl.clear();
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final controller = widget.controller;
-    final enabled = widget.enabled;
-    final onSend = widget.onSend;
-    final focused = _focus.hasFocus;
-    return Container(
-      color: scheme.surface,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-      child: SafeArea(
-        top: false,
-        child: AnimatedContainer(
-          duration: Motion.medium,
-          curve: Motion.standard,
-          padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(Radii.xl),
-            border: Border.all(
-              color: focused
-                  ? scheme.primary.withValues(alpha: 0.7)
-                  : scheme.outlineVariant,
-              width: focused ? 1.4 : 1,
-            ),
-            boxShadow: focused ? scheme.glow(0.45) : scheme.lift,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+  Future<void> _openProjectMenu(BuildContext context, WorkspaceController ws) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  focusNode: _focus,
-                  minLines: 1,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Describe your idea…',
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                  onSubmitted: enabled ? (_) => onSend() : null,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Opacity(
-                  opacity: enabled ? 1 : 0.5,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: scheme.brandGradient,
-                      shape: BoxShape.circle,
-                      boxShadow: enabled ? scheme.glow(0.35) : null,
-                    ),
-                    child: IconButton(
-                      tooltip: 'Send',
-                      color: Colors.white,
-                      onPressed: enabled ? () => onSend() : null,
-                      icon: const Icon(Icons.arrow_upward_rounded),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
-  final ChatMessage message;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final mine = message.isUser;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!mine) ...[const LogoTile(size: 28), const SizedBox(width: 8)],
-          Flexible(
-            child: Container(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.78,
-              ),
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                gradient: mine ? scheme.brandGradient : null,
-                color: mine ? null : scheme.surfaceContainerHigh,
-                border: mine ? null : Border.all(color: scheme.outlineVariant),
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(20),
-                  topRight: const Radius.circular(20),
-                  bottomLeft: Radius.circular(mine ? 20 : 6),
-                  bottomRight: Radius.circular(mine ? 6 : 20),
-                ),
-              ),
-              child: SelectableText(
-                message.content,
-                style: TextStyle(
-                  color: mine ? Colors.white : scheme.onSurface,
-                  height: 1.45,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const LogoTile(size: 28),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              border: Border.all(color: scheme.outlineVariant),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-                bottomRight: Radius.circular(20),
-                bottomLeft: Radius.circular(6),
-              ),
-            ),
-            child: const _TypingDots(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Three dots rising in turn while the assistant is writing.
-class _TypingDots extends StatefulWidget {
-  const _TypingDots();
-
-  @override
-  State<_TypingDots> createState() => _TypingDotsState();
-}
-
-class _TypingDotsState extends State<_TypingDots>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      label: '${AppBrand.name} is typing',
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++) ...[
-              if (i > 0) const SizedBox(width: 5),
-              Builder(
-                builder: (context) {
-                  // Each dot peaks a third of a cycle after the previous one.
-                  final phase = (_c.value - i * 0.18) % 1.0;
-                  final t = phase < 0.5
-                      ? Curves.easeInOut.transform(1 - (phase * 4 - 1).abs())
-                      : 0.0;
-                  return Transform.translate(
-                    offset: Offset(0, -4 * t),
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: Color.lerp(
-                          scheme.onSurfaceVariant.withValues(alpha: 0.5),
-                          scheme.primary,
-                          t,
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  );
+              ListTile(
+                leading: const Icon(Icons.add_circle_outline_rounded),
+                title: const Text('New Flow Project'),
+                subtitle: const Text('Start a fresh canvas; current work stays saved'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ws.startOver();
+                  _promptCtrl.clear();
                 },
               ),
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: const Text('Past AI Director Sessions'),
+                subtitle: const Text('Resume an earlier conversation thread'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final session = await Navigator.of(context).push<ChatSession>(
+                    MaterialPageRoute(
+                      settings: const RouteSettings(name: 'PastChatsScreen'),
+                      builder: (_) => const PastChatsScreen(),
+                    ),
+                  );
+                  if (session != null) {
+                    setState(() => _showChatInScriptMode = true);
+                    await ws.openSession(session);
+                  }
+                },
+              ),
+              if (widget.onOpenLibrary != null)
+                ListTile(
+                  leading: const Icon(Icons.collections_bookmark_outlined),
+                  title: const Text('Project Vault & Library'),
+                  subtitle: const Text('Browse all saved scripts, frames, and clips'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    widget.onOpenLibrary!();
+                  },
+                ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
-/* ------------------------------------------------------------------ */
-/* Script                                                              */
-/* ------------------------------------------------------------------ */
-
-class _ScriptStep extends StatelessWidget {
-  const _ScriptStep();
-
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.watch<WorkspaceController>();
-
-    if (ws.loadingScript || ws.generating) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(ws.generating ? 'Writing your script…' : 'Opening script…'),
-          ],
-        ),
-      );
+  Future<void> _openFramePicker(BuildContext context, WorkspaceController ws) async {
+    if (ws.images.isEmpty && !ws.loadingImages) {
+      await ws.loadImages();
     }
-    final draft = ws.draft;
-    if (draft == null) {
-      return EmptyState(
-        icon: Icons.description_outlined,
-        title: ws.generateError ?? 'No script yet',
-        message: 'Chat about your idea first, then tap Generate script.',
-        action: FilledButton(
-          onPressed: () => ws.goTo(WorkspaceStep.idea),
-          child: const Text('Go to Idea'),
-        ),
-      );
-    }
+    if (!context.mounted) return;
 
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              _SaveIndicator(
-                state: ws.saveState,
-                error: ws.saveError,
-                onRetry: ws.save,
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                key: ValueKey('title-${draft.id}'),
-                initialValue: draft.title,
-                maxLines: null,
-                style: Theme.of(context).textTheme.headlineSmall,
-                decoration: const InputDecoration(
-                  hintText: 'Title',
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                onChanged: (v) => ws.edit((s) => s.title = v),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.62,
+        maxChildSize: 0.88,
+        minChildSize: 0.4,
+        builder: (ctx, scrollCtrl) => ListenableBuilder(
+          listenable: ws,
+          builder: (ctx, _) {
+            final imgs = ws.images;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _MetaChip(
-                    icon: Icons.view_agenda_outlined,
-                    label: '${draft.scenes.length} scenes',
+                  Row(
+                    children: [
+                      const Icon(Icons.extension_rounded, color: Brand.accent),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Attach Start Frame & Ingredients',
+                        style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
-                  _MetaChip(
-                    icon: Icons.timer_outlined,
-                    label: 'about ${draft.totalSeconds}s',
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tap a generated frame to set it as the Start Frame, or toggle Ingredients for visual continuity.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: imgs.isEmpty
+                        ? EmptyState(
+                            icon: Icons.auto_awesome_outlined,
+                            title: 'No generated frames yet',
+                            message:
+                                'Switch to Image mode to generate character Ingredients or scene keyframes first.',
+                            action: FilledButton.icon(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                _switchMode(ws, StudioMode.image);
+                              },
+                              icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                              label: const Text('Go to Image Mode'),
+                            ),
+                          )
+                        : GridView.builder(
+                            controller: scrollCtrl,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: 1.05,
+                                ),
+                            itemCount: imgs.length,
+                            itemBuilder: (ctx, index) {
+                              final img = imgs[index];
+                              final isStart = ws.startFrame?.id == img.id;
+                              final isIng = ws.selectedIngredientIds.contains(
+                                img.id,
+                              );
+                              return _FramePickerTile(
+                                image: img,
+                                bytes: ws.imageBytesCache[img.id],
+                                onLoadBytes: () => ws.ensureImageBytes(img.id),
+                                isStartFrame: isStart,
+                                isIngredientSelected: isIng,
+                                onSelectStartFrame: () {
+                                  ws.attachStartFrame(isStart ? null : img);
+                                },
+                                onToggleIngredient: () {
+                                  ws.toggleVideoIngredient(img.id);
+                                },
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              for (var i = 0; i < draft.scenes.length; i++)
-                _SceneCard(
-                  key: ObjectKey(draft.scenes[i]),
-                  index: i,
-                  scene: draft.scenes[i],
-                  count: draft.scenes.length,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ws = context.watch<WorkspaceController>();
+    final user = context.watch<AuthController>().user;
+    final scheme = Theme.of(context).colorScheme;
+    _syncComposerFromController(ws);
+
+    final used = ws.options?.used ?? user?.quotaUsed ?? 0;
+    final limit = ws.options?.limit ?? user?.quotaLimit ?? 5;
+    final creditsLeft = (limit - used).clamp(0, 99999);
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 14,
+        title: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => _openProjectMenu(context, ws),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LogoTile(size: 22),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    ws.projectTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              OutlinedButton.icon(
-                onPressed: ws.addScene,
-                icon: const Icon(Icons.add),
-                label: const Text('Add scene'),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          if (ws.ingredients.isNotEmpty)
+            IconButton(
+              tooltip: '${ws.ingredients.length} pinned Ingredients',
+              onPressed: () {
+                setState(() => _ingredientsOnlyFilter = true);
+                _switchMode(ws, StudioMode.image);
+              },
+              icon: Badge(
+                label: Text('${ws.ingredients.length}'),
+                child: const Icon(Icons.extension_outlined, size: 20),
               ),
-            ],
+            ),
+          if (widget.onOpenPlans != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: widget.onOpenPlans,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.bolt_rounded, size: 15, color: scheme.primary),
+                      const SizedBox(width: 2),
+                      Text(
+                        '$creditsLeft',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Main Unified Studio Canvas
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: switch (ws.mode) {
+                StudioMode.script => _ScriptStudioCanvas(
+                  ws: ws,
+                  showChat: _showChatInScriptMode || ws.draft == null,
+                  onToggleChatOrScript: () => setState(
+                    () => _showChatInScriptMode = !_showChatInScriptMode,
+                  ),
+                  onGenerateScriptFromPrompt: () async {
+                    final typed = _promptCtrl.text.trim();
+                    final ok = await ws.generateScript(
+                      typed.isNotEmpty ? typed : null,
+                    );
+                    if (ok) {
+                      _promptCtrl.clear();
+                      setState(() => _showChatInScriptMode = false);
+                    }
+                  },
+                  onBatchGenerateKeyframes: () async {
+                    widget.onModeChanged?.call(StudioMode.image);
+                    await ws.generateScriptKeyframes();
+                  },
+                  onJumpToFullVideoRender: () {
+                    if (ws.draft != null) {
+                      ws.setDuration(ws.draft!.totalSeconds.clamp(4, 300));
+                    }
+                    _switchMode(ws, StudioMode.video);
+                  },
+                  onGenerateFrameForScene: (scene) async {
+                    widget.onModeChanged?.call(StudioMode.image);
+                    await ws.generateFrameForScene(scene);
+                  },
+                  onAnimateScene: (scene) {
+                    ws.animateSceneToVideo(scene);
+                    widget.onModeChanged?.call(StudioMode.video);
+                  },
+                ),
+                StudioMode.image => _ImageStudioCanvas(
+                  ws: ws,
+                  ingredientsOnly: _ingredientsOnlyFilter,
+                  onFilterChanged: (v) =>
+                      setState(() => _ingredientsOnlyFilter = v),
+                  onAnimateImage: (img) {
+                    ws.animateImageToVideo(img);
+                    widget.onModeChanged?.call(StudioMode.video);
+                  },
+                ),
+                StudioMode.video => _VideoStudioCanvas(
+                  ws: ws,
+                  onOpenPlans: widget.onOpenPlans,
+                  onPickFrame: () => _openFramePicker(context, ws),
+                  onSwitchToScript: () => _switchMode(ws, StudioMode.script),
+                ),
+              },
+            ),
           ),
-        ),
-        _BottomBar(
-          child: LoadingButton(
-            onPressed: draft.scenes.isEmpty
-                ? null
-                : () => ws.goTo(WorkspaceStep.video),
-            icon: Icons.movie_creation_outlined,
-            label: 'Continue to video',
+
+          // Google Flow Multimodal Bottom Omnibox Composer
+          _FlowOmniboxComposer(
+            ws: ws,
+            controller: _promptCtrl,
+            onModeSelected: (m) => _switchMode(ws, m),
+            onSubmit: () => _submitOmnibox(ws),
+            onGenerateFullScript: () async {
+              final typed = _promptCtrl.text.trim();
+              final ok = await ws.generateScript(
+                typed.isNotEmpty ? typed : null,
+              );
+              if (ok) {
+                _promptCtrl.clear();
+                setState(() => _showChatInScriptMode = false);
+              }
+            },
+            onOpenFramePicker: () => _openFramePicker(context, ws),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  const _MetaChip({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
+/* ============================================================================
+ * 1. SCRIPT & AI DIRECTOR CANVAS
+ * ========================================================================== */
+
+class _ScriptStudioCanvas extends StatelessWidget {
+  const _ScriptStudioCanvas({
+    required this.ws,
+    required this.showChat,
+    required this.onToggleChatOrScript,
+    required this.onGenerateScriptFromPrompt,
+    required this.onBatchGenerateKeyframes,
+    required this.onJumpToFullVideoRender,
+    required this.onGenerateFrameForScene,
+    required this.onAnimateScene,
+  });
+
+  final WorkspaceController ws;
+  final bool showChat;
+  final VoidCallback onToggleChatOrScript;
+  final VoidCallback onGenerateScriptFromPrompt;
+  final VoidCallback onBatchGenerateKeyframes;
+  final VoidCallback onJumpToFullVideoRender;
+  final ValueChanged<Scene> onGenerateFrameForScene;
+  final ValueChanged<Scene> onAnimateScene;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    if (ws.loadingScript) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // Storyboard Scene Editor view when a script draft exists and user isn't viewing chat
+    if (ws.draft != null && !showChat) {
+      final script = ws.draft!;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      script.title,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${script.scenes.length} scenes • ${WorkspaceController.formatDurationLabel(script.totalSeconds)} total • ${_saveStatusText(ws.saveState)}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (ws.messages.isNotEmpty)
+                TextButton.icon(
+                  onPressed: onToggleChatOrScript,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                  label: const Text('Chat'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Guided Flow Pipeline Card: Script -> Keyframe Images -> Full Stitched Video (up to 5m)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Radii.md),
+              border: Border.all(
+                color: scheme.primary.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Next in Flow: Generate scene keyframes or stitch the full ${WorkspaceController.formatDurationLabel(script.totalSeconds)} video',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: ws.generatingImage
+                            ? null
+                            : onBatchGenerateKeyframes,
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                        label: const Text(
+                          '1. Scene Images',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: onJumpToFullVideoRender,
+                        icon: const Icon(Icons.movie_filter_rounded, size: 15),
+                        label: Text(
+                          '2. Full Video (${WorkspaceController.formatDurationLabel(script.totalSeconds)})',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (ws.saveError != null) ...[
+            Notice(message: ws.saveError!),
+            const SizedBox(height: 12),
+          ],
+          for (var i = 0; i < script.scenes.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _StoryboardSceneCard(
+                index: i,
+                scene: script.scenes[i],
+                canDelete: script.scenes.length > 1,
+                onVisualChanged: (v) =>
+                    ws.edit((s) => s.scenes[i].visual = v),
+                onNarrationChanged: (v) =>
+                    ws.edit((s) => s.scenes[i].narration = v),
+                onDelete: () => ws.removeScene(i),
+                onGenerateFrame: () =>
+                    onGenerateFrameForScene(script.scenes[i]),
+                onAnimateScene: () => onAnimateScene(script.scenes[i]),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: ws.addScene,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add Scene Beat'),
+          ),
+        ],
+      );
+    }
+
+    // AI Director Chat Conversation Stream
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      children: [
+        if (ws.draft != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.md),
+              onTap: onToggleChatOrScript,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.theaters_rounded, size: 18, color: scheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Active Storyboard: ${ws.draft!.title} (${ws.draft!.scenes.length} scenes)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'View →',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (ws.chatError != null) ...[
+          Notice(message: ws.chatError!),
+          const SizedBox(height: 12),
+        ],
+        if (ws.generateError != null) ...[
+          Notice(message: ws.generateError!),
+          const SizedBox(height: 12),
+        ],
+        if (ws.messages.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 28),
+            child: Column(
+              children: [
+                const IconBadge(icon: Icons.movie_edit, size: 64),
+                const SizedBox(height: 16),
+                Text(
+                  'AI Director & Storyboarder',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Brainstorm characters, dialogue, and camera arcs—then turn any idea into editable storyboard scenes, keyframes, and Veo clips.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final spark in const [
+                      '30s cyberpunk sneaker commercial in rainy Tokyo',
+                      'Emotional short film about a lighthouse keeper',
+                      'Luxury watch macro product trailer with dramatic lighting',
+                    ])
+                      ActionChip(
+                        label: Text(
+                          spark,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () => ws.setComposerPrompt(spark),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        else ...[
+          for (final msg in ws.messages)
+            Align(
+              alignment: msg.isUser
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 340),
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  gradient: msg.isUser ? scheme.brandGradient : null,
+                  color: msg.isUser ? null : scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(16),
+                  border: msg.isUser
+                      ? null
+                      : Border.all(color: scheme.outlineVariant),
+                ),
+                child: Text(
+                  msg.content,
+                  style: TextStyle(
+                    color: msg.isUser ? Colors.white : scheme.onSurface,
+                    fontSize: 14,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ),
+          if (ws.chatPending)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Director is thinking…',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: ws.generating ? null : onGenerateScriptFromPrompt,
+            icon: ws.generating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.auto_awesome_rounded, size: 18),
+            label: Text(
+              ws.generating
+                  ? 'Building multi-scene storyboard…'
+                  : 'Turn Conversation into Storyboard Script',
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _saveStatusText(SaveState state) => switch (state) {
+    SaveState.saved => 'Saved',
+    SaveState.dirty => 'Unsaved edits',
+    SaveState.saving => 'Saving…',
+    SaveState.error => 'Save error',
+  };
+}
+
+class _StoryboardSceneCard extends StatelessWidget {
+  const _StoryboardSceneCard({
+    required this.index,
+    required this.scene,
+    required this.canDelete,
+    required this.onVisualChanged,
+    required this.onNarrationChanged,
+    required this.onDelete,
+    required this.onGenerateFrame,
+    required this.onAnimateScene,
+  });
+
+  final int index;
+  final Scene scene;
+  final bool canDelete;
+  final ValueChanged<String> onVisualChanged;
+  final ValueChanged<String> onNarrationChanged;
+  final VoidCallback onDelete;
+  final VoidCallback onGenerateFrame;
+  final VoidCallback onAnimateScene;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'SCENE ${index + 1}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (scene.shotType != null)
+                Text(
+                  scene.shotType!.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              const Spacer(),
+              Text(
+                '${scene.durationSec}s',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (canDelete)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  onPressed: onDelete,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            key: ValueKey('visual-$index-${scene.number}'),
+            initialValue: scene.visual,
+            minLines: 2,
+            maxLines: 4,
+            onChanged: onVisualChanged,
+            decoration: const InputDecoration(
+              labelText: 'Visual shot & camera prompt',
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            key: ValueKey('narration-$index-${scene.number}'),
+            initialValue: scene.narration,
+            minLines: 1,
+            maxLines: 3,
+            onChanged: onNarrationChanged,
+            decoration: const InputDecoration(
+              labelText: 'Voiceover / dialogue',
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Google Flow Cross-Mode Bridges: Generate Keyframe Image OR Animate directly to Video!
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onGenerateFrame,
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                  label: const Text(
+                    'Generate Frame',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: onAnimateScene,
+                  icon: const Icon(Icons.movie_filter_rounded, size: 15),
+                  label: const Text(
+                    'Animate Shot',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ============================================================================
+ * 2. IMAGE ("INGREDIENTS" & STORYBOARD FRAMES) CANVAS
+ * ========================================================================== */
+
+class _ImageStudioCanvas extends StatelessWidget {
+  const _ImageStudioCanvas({
+    required this.ws,
+    required this.ingredientsOnly,
+    required this.onFilterChanged,
+    required this.onAnimateImage,
+  });
+
+  final WorkspaceController ws;
+  final bool ingredientsOnly;
+  final ValueChanged<bool> onFilterChanged;
+  final ValueChanged<FlowImage> onAnimateImage;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final visible = ingredientsOnly ? ws.ingredients : ws.images;
+
+    return RefreshIndicator(
+      onRefresh: ws.loadImages,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text('All Frames (${ws.images.length})'),
+                selected: !ingredientsOnly,
+                onSelected: (_) => onFilterChanged(false),
+              ),
+              ChoiceChip(
+                avatar: const Icon(Icons.extension_rounded, size: 15),
+                label: Text('Ingredients (${ws.ingredients.length})'),
+                selected: ingredientsOnly,
+                onSelected: (_) => onFilterChanged(true),
+              ),
+            ],
+          ),
+          if (ws.imageError != null) ...[
+            const SizedBox(height: 12),
+            Notice(message: ws.imageError!),
+          ],
+          if (ws.generatingImage) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(Radii.md),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.25),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Rendering cinematic frame with Imagen…',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (visible.isEmpty && !ws.generatingImage)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: EmptyState(
+                icon: Icons.auto_awesome_outlined,
+                title: ingredientsOnly
+                    ? 'No pinned Ingredients yet'
+                    : 'Craft your visual Ingredients',
+                message:
+                    'Generate character sheets, props, or scene keyframes below—then pin them as Ingredients or tap "Animate" to turn any still into a Veo video shot.',
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.78,
+              ),
+              itemCount: visible.length,
+              itemBuilder: (ctx, i) {
+                final img = visible[i];
+                return _FlowImageCard(
+                  image: img,
+                  bytes: ws.imageBytesCache[img.id],
+                  onLoadBytes: () => ws.ensureImageBytes(img.id),
+                  onToggleIngredient: () => ws.toggleIngredient(img),
+                  onAnimate: () => onAnimateImage(img),
+                  onDelete: () => ws.deleteFlowImage(img),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FlowImageCard extends StatefulWidget {
+  const _FlowImageCard({
+    required this.image,
+    required this.bytes,
+    required this.onLoadBytes,
+    required this.onToggleIngredient,
+    required this.onAnimate,
+    required this.onDelete,
+  });
+
+  final FlowImage image;
+  final Uint8List? bytes;
+  final VoidCallback onLoadBytes;
+  final VoidCallback onToggleIngredient;
+  final VoidCallback onAnimate;
+  final VoidCallback onDelete;
+
+  @override
+  State<_FlowImageCard> createState() => _FlowImageCardState();
+}
+
+class _FlowImageCardState extends State<_FlowImageCard> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.bytes == null) widget.onLoadBytes();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(
+          color: widget.image.isIngredient
+              ? const Color(0xFFF59E0B).withValues(alpha: 0.65)
+              : scheme.outlineVariant,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (widget.bytes != null)
+                  Image.memory(widget.bytes!, fit: BoxFit.cover)
+                else
+                  Container(
+                    color: scheme.surfaceContainerHighest,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: InkWell(
+                    onTap: widget.onToggleIngredient,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.68),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.extension_rounded,
+                            size: 13,
+                            color: widget.image.isIngredient
+                                ? const Color(0xFFFBBF24)
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            widget.image.isIngredient ? 'Ingredient' : 'Pin',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: IconButton(
+                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black54,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.close_rounded, size: 15),
+                    onPressed: widget.onDelete,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.image.displayLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 30,
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: widget.onAnimate,
+                    icon: const Icon(Icons.movie_filter_rounded, size: 14),
+                    label: const Text(
+                      'Animate → Video',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ============================================================================
+ * 3. VIDEO & SCENEBUILDER CANVAS
+ * ========================================================================== */
+
+class _VideoStudioCanvas extends StatelessWidget {
+  const _VideoStudioCanvas({
+    required this.ws,
+    required this.onOpenPlans,
+    required this.onPickFrame,
+    required this.onSwitchToScript,
+  });
+
+  final WorkspaceController ws;
+  final VoidCallback? onOpenPlans;
+  final VoidCallback onPickFrame;
+  final VoidCallback onSwitchToScript;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeJob = ws.job;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      children: [
+        // Google Flow Scenebuilder Sequence Strip
+        if (ws.projectVideos.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.view_carousel_outlined, size: 18, color: Brand.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Scenebuilder (${ws.projectVideos.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: ws.newVideo,
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('New Shot'),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 54,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: ws.projectVideos.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) {
+                final clip = ws.projectVideos[i];
+                final selected = activeJob?.id == clip.id;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => ws.selectProjectVideo(clip),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? scheme.primary.withValues(alpha: 0.14)
+                          : scheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? scheme.primary : scheme.outlineVariant,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Shot ${ws.projectVideos.length - i}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: selected ? scheme.primary : scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        VideoStatusPill(job: clip),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        if (ws.submitError != null) ...[
+          Notice(
+            message: ws.submitError!.message,
+            action: ws.submitError!.isLimitReached && onOpenPlans != null
+                ? FilledButton.tonal(
+                    onPressed: onOpenPlans,
+                    child: const Text('Upgrade Credits'),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        if (activeJob != null) ...[
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(Radii.lg),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        activeJob.scriptTitle,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    VideoStatusPill(job: activeJob),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _ChipBadge(
+                      icon: Icons.aspect_ratio_rounded,
+                      text: activeJob.aspectRatio.label,
+                    ),
+                    _ChipBadge(
+                      icon: Icons.videocam_outlined,
+                      text: activeJob.cameraMovement.label,
+                    ),
+                    _ChipBadge(
+                      icon: Icons.timer_outlined,
+                      text: '${activeJob.durationSec}s',
+                    ),
+                    if (activeJob.sourceImageId != null)
+                      const _ChipBadge(
+                        icon: Icons.image_outlined,
+                        text: 'Frame-to-Video',
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (activeJob.inFlight) ...[
+                  LinearProgressIndicator(
+                    value: activeJob.progress,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    activeJob.progressLabel ??
+                        'Rendering shot with cinema lighting & motion…',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ] else if (activeJob.status == VideoStatus.completed) ...[
+                  VideoPlayerCard(job: activeJob),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => shareVideo(context, activeJob),
+                          icon: const Icon(Icons.ios_share_rounded, size: 17),
+                          label: const Text('Save / Share MP4'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: ws.newVideo,
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Next Shot'),
+                      ),
+                    ],
+                  ),
+                ] else if (activeJob.failureReason != null) ...[
+                  Notice(message: activeJob.failureReason!),
+                ],
+              ],
+            ),
+          ),
+        ] else ...[
+          // Ready-to-Direct Viewfinder Card
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(Radii.lg),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Column(
+              children: [
+                const IconBadge(icon: Icons.movie_filter_rounded, size: 64),
+                const SizedBox(height: 14),
+                Text(
+                  ws.startFrame != null
+                      ? 'Frame-to-Video Ready'
+                      : ws.draft != null
+                      ? 'Storyboard Ready to Render'
+                      : 'Direct a Cinema Shot',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  ws.startFrame != null
+                      ? 'Start Frame "${ws.startFrame!.displayLabel}" is locked in. Pick a camera motion below and describe the action.'
+                      : ws.draft != null
+                      ? 'Your "${ws.draft!.title}" script (${ws.draft!.scenes.length} scenes) is loaded—tap Generate below to render the sequence, or type a custom single-shot prompt.'
+                      : 'Type any shot prompt below, or attach a generated Ingredient image as your Start Frame.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: onPickFrame,
+                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 17),
+                      label: Text(
+                        ws.startFrame == null
+                            ? 'Attach Start Frame / Ingredient'
+                            : 'Change Start Frame',
+                      ),
+                    ),
+                    if (ws.draft != null)
+                      FilledButton.tonalIcon(
+                        onPressed: ws.submitting ? null : () => ws.submitFlowVideo(''),
+                        icon: const Icon(Icons.theaters_rounded, size: 17),
+                        label: const Text('Render Full Storyboard'),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: onSwitchToScript,
+                        icon: const Icon(Icons.auto_stories_outlined, size: 17),
+                        label: const Text('Write Script First'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ChipBadge extends StatelessWidget {
+  const _ChipBadge({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 6),
+          Icon(icon, size: 13, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 4),
           Text(
-            label,
+            text,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -876,664 +1488,452 @@ class _MetaChip extends StatelessWidget {
   }
 }
 
-class _SaveIndicator extends StatelessWidget {
-  const _SaveIndicator({
-    required this.state,
-    required this.error,
-    required this.onRetry,
+/* ============================================================================
+ * 4. GOOGLE FLOW MULTIMODAL BOTTOM OMNIBOX COMPOSER
+ * ========================================================================== */
+
+class _FlowOmniboxComposer extends StatelessWidget {
+  const _FlowOmniboxComposer({
+    required this.ws,
+    required this.controller,
+    required this.onModeSelected,
+    required this.onSubmit,
+    required this.onGenerateFullScript,
+    required this.onOpenFramePicker,
   });
-  final SaveState state;
-  final String? error;
-  final Future<bool> Function() onRetry;
+
+  final WorkspaceController ws;
+  final TextEditingController controller;
+  final ValueChanged<StudioMode> onModeSelected;
+  final VoidCallback onSubmit;
+  final VoidCallback onGenerateFullScript;
+  final VoidCallback onOpenFramePicker;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    if (state == SaveState.error) {
-      return Notice(
-        message: error ?? 'Your changes were not saved.',
-        title: 'Not saved',
-        action: TextButton(onPressed: onRetry, child: const Text('Try again')),
-      );
-    }
-    final (icon, label) = switch (state) {
-      SaveState.saved => (Icons.cloud_done_outlined, 'All changes saved'),
-      SaveState.dirty => (Icons.edit_outlined, 'Editing…'),
-      SaveState.saving => (Icons.cloud_upload_outlined, 'Saving…'),
-      SaveState.error => (Icons.error_outline, ''),
+    final busy = ws.chatPending || ws.generating || ws.generatingImage || ws.submitting;
+
+    final placeholder = switch (ws.mode) {
+      StudioMode.script => 'Chat with AI Director or describe a story…',
+      StudioMode.image => 'Describe a character Ingredient or scene frame…',
+      StudioMode.video => ws.startFrame != null
+          ? 'Describe how this Start Frame should move…'
+          : 'Describe your shot, lighting, and action…',
     };
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-        ),
-      ],
-    );
-  }
-}
 
-class _SceneCard extends StatelessWidget {
-  const _SceneCard({
-    super.key,
-    required this.index,
-    required this.scene,
-    required this.count,
-  });
-  final int index;
-  final Scene scene;
-  final int count;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Attached Start Frame & Ingredients Preview Bar (in Video mode)
+          if (ws.mode == StudioMode.video &&
+              (ws.startFrame != null || ws.selectedIngredientIds.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    if (ws.startFrame != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: InputChip(
+                          avatar: const Icon(Icons.image_rounded, size: 16),
+                          label: Text(
+                            'Start: ${ws.startFrame!.displayLabel}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onDeleted: () => ws.attachStartFrame(null),
+                        ),
+                      ),
+                    if (ws.selectedIngredientIds.isNotEmpty)
+                      InputChip(
+                        avatar: const Icon(Icons.extension_rounded, size: 16),
+                        label: Text(
+                          '${ws.selectedIngredientIds.length} Ingredient(s)',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onPressed: onOpenFramePicker,
+                      ),
+                  ],
+                ),
+              ),
+            ),
 
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.read<WorkspaceController>();
-    final scheme = Theme.of(context).colorScheme;
-    final meta = [
-      scene.shotType,
-      scene.cameraMovement,
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 6, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: scheme.brandGradient,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      '${index + 1}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Scene ${index + 1}',
-                    style: const TextStyle(
-                      fontFamily: Brand.display,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      meta,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Scene options',
-                    onSelected: (v) {
-                      if (v == 'up') ws.moveScene(index, index - 1);
-                      if (v == 'down') ws.moveScene(index, index + 1);
-                      if (v == 'delete') ws.removeScene(index);
-                    },
-                    itemBuilder: (_) => [
-                      if (index > 0)
-                        const PopupMenuItem(
-                          value: 'up',
-                          child: Text('Move up'),
-                        ),
-                      if (index < count - 1)
-                        const PopupMenuItem(
-                          value: 'down',
-                          child: Text('Move down'),
-                        ),
-                      if (count > 1)
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete scene'),
-                        ),
+          // Contextual Filmmaking Controls Strip
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: switch (ws.mode) {
+                StudioMode.script => [
+                  PopupMenuButton<int>(
+                    onSelected: ws.setScriptTargetDuration,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 15, child: Text('15s Short / Reel')),
+                      PopupMenuItem(value: 30, child: Text('30s Marketing Ad')),
+                      PopupMenuItem(value: 60, child: Text('1 Min Story')),
+                      PopupMenuItem(value: 120, child: Text('2 Min Short Film')),
+                      PopupMenuItem(value: 300, child: Text('5 Min Full Story')),
                     ],
+                    child: Chip(
+                      avatar: const Icon(Icons.timer_outlined, size: 15),
+                      label: Text(
+                        'Length: ${WorkspaceController.formatDurationLabel(ws.scriptTargetDurationSec)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ActionChip(
+                    avatar: const Icon(Icons.auto_awesome_rounded, size: 15),
+                    label: Text(
+                      'Request ${WorkspaceController.formatDurationLabel(ws.scriptTargetDurationSec)} Script',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onPressed: busy ? null : onGenerateFullScript,
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      initialValue: scene.visual,
-                      minLines: 2,
-                      maxLines: 8,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'What the camera sees',
-                        alignLabelWithHint: true,
-                      ),
-                      onChanged: (v) => ws.edit((_) => scene.visual = v),
+                StudioMode.image => [
+                  // Aspect ratio cycle
+                  ActionChip(
+                    avatar: const Icon(Icons.aspect_ratio_rounded, size: 15),
+                    label: Text(
+                      ws.imageAspectRatio.label,
+                      style: const TextStyle(fontSize: 12),
                     ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      initialValue: scene.narration,
-                      minLines: 1,
-                      maxLines: 6,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Narration',
-                        alignLabelWithHint: true,
+                    onPressed: () {
+                      final next = switch (ws.imageAspectRatio) {
+                        VideoShape.landscape => VideoShape.portrait,
+                        VideoShape.portrait => VideoShape.square,
+                        VideoShape.square => VideoShape.landscape,
+                      };
+                      ws.setImageAspectRatio(next);
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                  // Style preset selector
+                  PopupMenuButton<String>(
+                    onSelected: ws.setImageStyle,
+                    itemBuilder: (_) => [
+                      for (final style in WorkspaceController.imageStylePresets)
+                        PopupMenuItem(value: style, child: Text(style)),
+                    ],
+                    child: Chip(
+                      avatar: const Icon(Icons.palette_outlined, size: 15),
+                      label: Text(
+                        ws.imageStyle,
+                        style: const TextStyle(fontSize: 12),
                       ),
-                      onChanged: (v) => ws.edit((_) => scene.narration = v),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.timer_outlined,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 6),
-                        Text('${scene.durationSec}s'),
-                        Expanded(
-                          child: Slider(
-                            value: scene.durationSec.clamp(1, 20).toDouble(),
-                            min: 1,
-                            max: 20,
-                            divisions: 19,
-                            label: '${scene.durationSec}s',
-                            onChanged: (v) =>
-                                ws.edit((_) => scene.durationSec = v.round()),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    selected: ws.pinNextAsIngredient,
+                    onSelected: ws.setPinNextAsIngredient,
+                    label: const Text(
+                      'Pin Ingredient',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+                StudioMode.video => [
+                  // Video Aspect Ratio
+                  ActionChip(
+                    avatar: const Icon(Icons.aspect_ratio_rounded, size: 15),
+                    label: Text(
+                      (ws.aspectRatio ?? VideoShape.landscape).label,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onPressed: () {
+                      final next =
+                          (ws.aspectRatio ?? VideoShape.landscape) ==
+                              VideoShape.landscape
+                          ? VideoShape.portrait
+                          : VideoShape.landscape;
+                      ws.setAspectRatio(next);
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                  // Duration Picker (supports 6s clips up to 5-minute stitched stories)
+                  PopupMenuButton<int>(
+                    onSelected: ws.setDuration,
+                    itemBuilder: (_) => [
+                      for (final d in (ws.options?.durations ?? const [6, 15, 30, 60, 120, 300]))
+                        PopupMenuItem(
+                          value: d,
+                          child: Text(
+                            '${WorkspaceController.formatDurationLabel(d)} (${WorkspaceController.creditCostForDuration(d)}⚡)',
                           ),
                         ),
-                      ],
+                    ],
+                    child: Chip(
+                      avatar: const Icon(Icons.timer_outlined, size: 15),
+                      label: Text(
+                        '${WorkspaceController.formatDurationLabel(ws.duration ?? 15)} • ${WorkspaceController.creditCostForDuration(ws.duration ?? 15)}⚡',
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 6),
+                  // Camera Motion Picker
+                  PopupMenuButton<CameraMotion>(
+                    onSelected: ws.setCameraMotion,
+                    itemBuilder: (_) => [
+                      for (final m in CameraMotion.values)
+                        PopupMenuItem(value: m, child: Text(m.label)),
+                    ],
+                    child: Chip(
+                      avatar: const Icon(Icons.videocam_outlined, size: 15),
+                      label: Text(
+                        ws.cameraMotion.label,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ActionChip(
+                    avatar: const Icon(Icons.add_photo_alternate_outlined, size: 15),
+                    label: const Text(
+                      'Frame / Ingredient',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    onPressed: onOpenFramePicker,
+                  ),
+                ],
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Unified Mode Switcher Pills (Script | Image | Video)
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                for (final (m, icon, title) in const [
+                  (StudioMode.script, Icons.chat_bubble_outline_rounded, 'Script'),
+                  (StudioMode.image, Icons.auto_awesome_outlined, 'Image'),
+                  (StudioMode.video, Icons.movie_filter_outlined, 'Video'),
+                ])
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onModeSelected(m),
+                      child: AnimatedContainer(
+                        duration: Motion.fast,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: BoxDecoration(
+                          gradient: ws.mode == m ? scheme.brandGradient : null,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              icon,
+                              size: 14,
+                              color: ws.mode == m
+                                  ? Colors.white
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: ws.mode == m
+                                    ? Colors.white
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Prompt Input + Glowing Action Button
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) {
+                    if (!busy) onSubmit();
+                  },
+                  decoration: InputDecoration(
+                    hintText: placeholder,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 44,
+                width: 44,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: scheme.brandGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    onPressed: busy ? null : onSubmit,
+                    icon: busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            ws.mode == StudioMode.script
+                                ? Icons.arrow_upward_rounded
+                                : Icons.auto_awesome_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                  ),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Video                                                               */
-/* ------------------------------------------------------------------ */
-
-class _VideoStep extends StatelessWidget {
-  const _VideoStep();
-
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.watch<WorkspaceController>();
-    final job = ws.job;
-
-    if (ws.draft == null && job == null) {
-      return EmptyState(
-        icon: Icons.movie_outlined,
-        title: 'No script yet',
-        message:
-            'Generate and review a script first. Your video settings will appear here.',
-        action: FilledButton(
-          onPressed: () => ws.goTo(WorkspaceStep.idea),
-          child: const Text('Go to Idea'),
-        ),
-      );
-    }
-    if (job != null) return _JobView(job: job);
-    return const _VideoSettings();
-  }
-}
-
-class _VideoSettings extends StatelessWidget {
-  const _VideoSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.watch<WorkspaceController>();
-    final scheme = Theme.of(context).colorScheme;
-    final o = ws.options;
-    final limitReached =
-        (o?.limitReached ?? false) || (ws.submitError?.isLimitReached ?? false);
-
-    return Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: ws.loadOptions,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (ws.draft != null)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                      child: Row(
-                        children: [
-                          const IconBadge(icon: Icons.description_outlined),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  ws.draft!.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                                Text(
-                                  '${ws.draft!.scenes.length} scenes',
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => ws.goTo(WorkspaceStep.script),
-                            child: const Text('Edit'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-                if (ws.optionsError != null)
-                  Notice(
-                    message: ws.optionsError!,
-                    action: TextButton(
-                      onPressed: ws.loadOptions,
-                      child: const Text('Try again'),
-                    ),
-                  )
-                else if (o == null)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else ...[
-                  const SectionLabel('Shape'),
-                  Row(
-                    children: [
-                      for (final r in o.aspectRatios) ...[
-                        if (r != o.aspectRatios.first)
-                          const SizedBox(width: 12),
-                        Expanded(
-                          child: _ShapeCard(
-                            ratio: r,
-                            selected: ws.aspectRatio == r,
-                            onTap: () => ws.setAspectRatio(r),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const SectionLabel('Length'),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final d in o.durations)
-                        ChoiceChip(
-                          label: SizedBox(
-                            width: 36,
-                            child: Text('${d}s', textAlign: TextAlign.center),
-                          ),
-                          selected: ws.duration == d,
-                          onSelected: (_) => ws.setDuration(d),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  if (o.limit > 0) _UsageMeter(used: o.used, limit: o.limit),
-                ],
-                const SizedBox(height: 16),
-                if (limitReached)
-                  const Notice(
-                    tone: Tone.warning,
-                    title: 'Video limit reached',
-                    message:
-                        'You have used all the videos on your plan. Upgrade or top up on the Account tab to keep creating.',
-                  )
-                else if (ws.submitError != null)
-                  Notice(
-                    tone: ws.submitError!.status == 400
-                        ? Tone.warning
-                        : Tone.danger,
-                    title: 'Video request not sent',
-                    message: ws.submitError!.message,
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  'Videos are generated with audio and usually take a few minutes. You can leave this screen; '
-                  'the video will be in History.',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        _BottomBar(
-          child: LoadingButton(
-            label: 'Generate video',
-            icon: Icons.movie_creation_outlined,
-            loading: ws.submitting,
-            onPressed:
-                o == null ||
-                    limitReached ||
-                    ws.saveState == SaveState.saving ||
-                    ws.draft == null
-                ? null
-                : ws.submitVideo,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A large selectable card for one video shape, with a drawn frame.
-class _ShapeCard extends StatelessWidget {
-  const _ShapeCard({
-    required this.ratio,
-    required this.selected,
-    required this.onTap,
+class _FramePickerTile extends StatefulWidget {
+  const _FramePickerTile({
+    required this.image,
+    required this.bytes,
+    required this.onLoadBytes,
+    required this.isStartFrame,
+    required this.isIngredientSelected,
+    required this.onSelectStartFrame,
+    required this.onToggleIngredient,
   });
-  final VideoShape ratio;
-  final bool selected;
-  final VoidCallback onTap;
+
+  final FlowImage image;
+  final Uint8List? bytes;
+  final VoidCallback onLoadBytes;
+  final bool isStartFrame;
+  final bool isIngredientSelected;
+  final VoidCallback onSelectStartFrame;
+  final VoidCallback onToggleIngredient;
+
+  @override
+  State<_FramePickerTile> createState() => _FramePickerTileState();
+}
+
+class _FramePickerTileState extends State<_FramePickerTile> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.bytes == null) widget.onLoadBytes();
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final w = ratio.value >= 1 ? 44.0 : 44.0 * ratio.value;
-    final h = ratio.value >= 1 ? 44.0 / ratio.value : 44.0;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-            width: selected ? 1.6 : 1,
+    return InkWell(
+      borderRadius: BorderRadius.circular(Radii.md),
+      onTap: widget.onSelectStartFrame,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(
+            width: widget.isStartFrame ? 2.2 : 1,
+            color: widget.isStartFrame ? scheme.primary : scheme.outlineVariant,
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 48,
-                  child: Center(
-                    child: Container(
-                      width: w,
-                      height: h,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (widget.bytes != null)
+              Image.memory(widget.bytes!, fit: BoxFit.cover)
+            else
+              Container(color: scheme.surfaceContainerHighest),
+            if (widget.isStartFrame)
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'START FRAME',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  ratio.label,
-                  style: TextStyle(
-                    fontFamily: Brand.display,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: selected
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurface,
-                  ),
-                ),
-                Text(
-                  ratio.name_,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UsageMeter extends StatelessWidget {
-  const _UsageMeter({required this.used, required this.limit});
-  final int used;
-  final int limit;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Videos used',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-                const Spacer(),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$used',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                      TextSpan(
-                        text: ' of $limit',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SlimProgress(value: limit == 0 ? 0 : (used / limit).clamp(0, 1)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _JobView extends StatelessWidget {
-  const _JobView({required this.job});
-  final VideoJob job;
-
-  @override
-  Widget build(BuildContext context) {
-    final ws = context.read<WorkspaceController>();
-    final pollError = context.select<WorkspaceController, String?>(
-      (w) => w.pollError,
-    );
-    final scheme = Theme.of(context).colorScheme;
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                job.scriptTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
-            ),
-            VideoStatusPill(job: job),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${job.aspectRatio.label} · ${job.durationSec}s · started ${relativeTime(job.createdAt)}',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 18),
-        if (job.inFlight) ...[
-          AspectRatio(
-            aspectRatio: job.aspectRatio.value.clamp(0.8, 2.0),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  colors: [
-                    scheme.primary.withValues(alpha: 0.35),
-                    scheme.surfaceContainerHigh,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.movie_filter_outlined, size: 40),
-                      const SizedBox(height: 12),
-                      Text(
-                        job.status == VideoStatus.queued
-                            ? 'Waiting in line…'
-                            : 'Generating your video…',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      if (job.progressLabel != null) ...[
-                        const SizedBox(height: 4),
-                        Text(job.progressLabel!),
-                      ],
-                      const SizedBox(height: 14),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: job.progress,
-                          minHeight: 6,
-                        ),
-                      ),
-                    ],
+            Positioned(
+              bottom: 6,
+              right: 6,
+              child: InkWell(
+                onTap: widget.onToggleIngredient,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.isIngredientSelected
+                        ? const Color(0xFFF59E0B)
+                        : Colors.black54,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    widget.isIngredientSelected ? '✓ Ingredient' : '+ Ingredient',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'This usually takes a few minutes. You can leave this screen; the video will be in History.',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-          ),
-          if (pollError != null) ...[
-            const SizedBox(height: 12),
-            Notice(
-              tone: Tone.warning,
-              message:
-                  'Checking progress failed: $pollError We will keep trying.',
-            ),
           ],
-        ] else if (job.status == VideoStatus.completed) ...[
-          VideoPlayerCard(job: job),
-          const SizedBox(height: 16),
-          LoadingButton(
-            onPressed: () => shareVideo(context, job),
-            icon: Icons.ios_share,
-            label: 'Save or share',
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: ws.newVideo,
-            icon: const Icon(Icons.replay),
-            label: const Text('Make another version'),
-          ),
-        ] else ...[
-          Notice(
-            tone: job.rejected ? Tone.warning : Tone.danger,
-            title: job.rejected ? 'Video declined' : 'Video failed',
-            message: job.failureReason ?? 'The video could not be generated.',
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => ws.goTo(WorkspaceStep.script),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit script'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: ws.newVideo,
-            icon: const Icon(Icons.replay),
-            label: const Text('Try again'),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(width: double.infinity, child: child),
+        ),
       ),
     );
   }

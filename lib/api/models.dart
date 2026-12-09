@@ -54,6 +54,50 @@ enum VideoShape {
   }
 }
 
+/// Active creative mode inside the unified Google Flow Studio.
+enum StudioMode {
+  script('SCRIPT', 'Script & Chat'),
+  image('IMAGE', 'Image'),
+  video('VIDEO', 'Video');
+
+  const StudioMode(this.api, this.label);
+  final String api;
+  final String label;
+
+  static StudioMode parse(dynamic v) {
+    final s = _str(v).toUpperCase();
+    return StudioMode.values.firstWhere(
+      (m) => m.api == s,
+      orElse: () => StudioMode.video,
+    );
+  }
+}
+
+/// Camera motion presets inspired by Google Flow's Veo directorial controls.
+enum CameraMotion {
+  auto('AUTO', 'Auto Camera'),
+  slowPushIn('SLOW_PUSH_IN', 'Slow Push-in'),
+  tracking('TRACKING', 'Tracking'),
+  panLeft('PAN_LEFT', 'Pan Left'),
+  panRight('PAN_RIGHT', 'Pan Right'),
+  orbit('ORBIT', '180° Orbit'),
+  droneAerial('DRONE_AERIAL', 'Aerial Drone'),
+  handheld('HANDHELD', 'Handheld 35mm'),
+  lockedStatic('STATIC', 'Static Tripod');
+
+  const CameraMotion(this.api, this.label);
+  final String api;
+  final String label;
+
+  static CameraMotion parse(dynamic v) {
+    final s = _str(v).toUpperCase();
+    return CameraMotion.values.firstWhere(
+      (c) => c.api == s,
+      orElse: () => CameraMotion.auto,
+    );
+  }
+}
+
 class User {
   User({
     required this.id,
@@ -132,6 +176,74 @@ class AuthResult {
     return AuthResult(
       _str(j['accessToken'] ?? j['token']),
       User.fromJson(j['user']),
+    );
+  }
+}
+
+/// Single-use Proof-of-Work & attestation challenge issued before registration.
+class AuthChallenge {
+  AuthChallenge({
+    required this.challengeId,
+    required this.nonce,
+    required this.difficulty,
+    required this.minSolveTimeMs,
+    required this.expiresInSeconds,
+    required this.turnstileRequired,
+    this.turnstileSiteKey,
+    required this.appCheckRequired,
+  });
+
+  final String challengeId;
+  final String nonce;
+  final int difficulty;
+  final int minSolveTimeMs;
+  final int expiresInSeconds;
+  final bool turnstileRequired;
+  final String? turnstileSiteKey;
+  final bool appCheckRequired;
+
+  factory AuthChallenge.fromJson(dynamic json) {
+    final j = _map(json);
+    return AuthChallenge(
+      challengeId: _str(j['challengeId']),
+      nonce: _str(j['nonce']),
+      difficulty: _int(j['difficulty'], 16),
+      minSolveTimeMs: _int(j['minSolveTimeMs'], 800),
+      expiresInSeconds: _int(j['expiresInSeconds'], 300),
+      turnstileRequired: j['turnstileRequired'] == true,
+      turnstileSiteKey: _blankToNull(j['turnstileSiteKey']),
+      appCheckRequired: j['appCheckRequired'] == true,
+    );
+  }
+}
+
+/// Reply from Step 1 of registration (`/auth/register/initiate`) awaiting the 6-digit email OTP.
+class RegistrationChallengeSent {
+  RegistrationChallengeSent({
+    required this.verificationRequired,
+    required this.email,
+    required this.message,
+    required this.expiresInSeconds,
+    required this.resendCooldownSeconds,
+  });
+
+  final bool verificationRequired;
+  final String email;
+  final String message;
+  final int expiresInSeconds;
+  final int resendCooldownSeconds;
+
+  factory RegistrationChallengeSent.fromJson(dynamic json) {
+    final j = _map(json);
+    return RegistrationChallengeSent(
+      verificationRequired: j['verificationRequired'] != false,
+      email: _str(j['email']),
+      message: _str(
+        j['message'],
+        'We sent a 6-digit verification code to your email.',
+      ),
+      expiresInSeconds: _int(j['expiresInSeconds'], 600),
+      resendCooldownSeconds: _int(j['resendCooldownSeconds'], 60),
     );
   }
 }
@@ -344,6 +456,11 @@ class VideoJob {
     required this.durationSec,
     required this.createdAt,
     required this.updatedAt,
+    this.sessionId,
+    this.prompt,
+    this.cameraMovement = CameraMotion.auto,
+    this.sourceImageId,
+    this.ingredientImageIds = const [],
     this.failureReason,
     this.rejected = false,
     this.fileSize,
@@ -354,6 +471,11 @@ class VideoJob {
   final String id;
   final String scriptId;
   final String scriptTitle;
+  final String? sessionId;
+  final String? prompt;
+  final CameraMotion cameraMovement;
+  final String? sourceImageId;
+  final List<String> ingredientImageIds;
   final VideoStatus status;
   final VideoShape aspectRatio;
   final int durationSec;
@@ -404,6 +526,13 @@ class VideoJob {
       id: _str(j['id']),
       scriptId: _str(j['scriptId']),
       scriptTitle: _str(j['scriptTitle'], 'Untitled'),
+      sessionId: _blankToNull(j['sessionId']),
+      prompt: _blankToNull(j['prompt']),
+      cameraMovement: CameraMotion.parse(j['cameraMovement']),
+      sourceImageId: _blankToNull(j['sourceImageId']),
+      ingredientImageIds: _list(
+        j['ingredientImageIds'],
+      ).map((e) => _str(e)).where((s) => s.isNotEmpty).toList(),
       status: status,
       aspectRatio: VideoShape.parse(j['aspectRatio']),
       durationSec: _int(j['durationSec']),
@@ -421,6 +550,122 @@ class VideoJob {
       progressLabel: label,
     );
   }
+}
+
+/// Generated still frame or pinned character/style "Ingredient" in the Flow Studio.
+class FlowImage {
+  FlowImage({
+    required this.id,
+    required this.prompt,
+    required this.aspectRatio,
+    required this.isIngredient,
+    required this.createdAt,
+    this.sessionId,
+    this.scriptId,
+    this.stylePreset,
+    this.label,
+    this.provider,
+  });
+
+  final String id;
+  final String? sessionId;
+  final String? scriptId;
+  final String prompt;
+  final String? stylePreset;
+  final VideoShape aspectRatio;
+  final bool isIngredient;
+  final String? label;
+  final String? provider;
+  final DateTime createdAt;
+
+  String get displayLabel =>
+      (label != null && label!.trim().isNotEmpty) ? label!.trim() : prompt;
+
+  FlowImage copyWith({bool? isIngredient, String? label}) => FlowImage(
+    id: id,
+    sessionId: sessionId,
+    scriptId: scriptId,
+    prompt: prompt,
+    stylePreset: stylePreset,
+    aspectRatio: aspectRatio,
+    isIngredient: isIngredient ?? this.isIngredient,
+    label: label ?? this.label,
+    provider: provider,
+    createdAt: createdAt,
+  );
+
+  factory FlowImage.fromJson(dynamic json) {
+    final j = _map(json);
+    return FlowImage(
+      id: _str(j['id']),
+      sessionId: _blankToNull(j['sessionId']),
+      scriptId: _blankToNull(j['scriptId']),
+      prompt: _str(j['prompt']),
+      stylePreset: _blankToNull(j['stylePreset']),
+      aspectRatio: VideoShape.parse(j['aspectRatio']),
+      isIngredient: j['isIngredient'] == true,
+      label: _blankToNull(j['label']),
+      provider: _blankToNull(j['provider']),
+      createdAt: _date(j['createdAt']),
+    );
+  }
+}
+
+/// Curated "Flow TV" showcase item on the Explore tab.
+class ShowcaseItem {
+  ShowcaseItem({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.mode,
+    required this.prompt,
+    required this.aspectRatio,
+    required this.cameraMovement,
+    required this.durationSec,
+    this.stylePreset,
+    this.accentHex = '#E8175D',
+  });
+
+  final String id;
+  final String title;
+  final String category;
+  final StudioMode mode;
+  final String prompt;
+  final VideoShape aspectRatio;
+  final CameraMotion cameraMovement;
+  final int durationSec;
+  final String? stylePreset;
+  final String accentHex;
+
+  factory ShowcaseItem.fromJson(dynamic json) {
+    final j = _map(json);
+    return ShowcaseItem(
+      id: _str(j['id']),
+      title: _str(j['title']),
+      category: _str(j['category'], 'Cinema'),
+      mode: StudioMode.parse(j['mode']),
+      prompt: _str(j['prompt']),
+      aspectRatio: VideoShape.parse(j['aspectRatio']),
+      cameraMovement: CameraMotion.parse(j['cameraMovement']),
+      durationSec: _int(j['durationSec'], 6),
+      stylePreset: _blankToNull(j['stylePreset']),
+      accentHex: _str(j['accentHex'], '#E8175D'),
+    );
+  }
+}
+
+class StudioLibrarySnapshot {
+  StudioLibrarySnapshot({
+    required this.scripts,
+    required this.videos,
+    required this.images,
+    required this.entries,
+  });
+
+  final List<Script> scripts;
+  final List<VideoJob> videos;
+  final List<FlowImage> images;
+  final List<HistoryEntry> entries;
 }
 
 class VideoOptions {

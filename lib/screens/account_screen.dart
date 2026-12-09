@@ -14,12 +14,15 @@ import 'delete_account_screen.dart';
 import 'payments_screen.dart';
 import 'plans_screen.dart';
 import 'wallet_card.dart';
+import 'wallet_screen.dart';
 import 'preferences_screen.dart';
 import '../brand.dart';
 
 /// Profile, plan and usage, preferences and sign out.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+  const AccountScreen({super.key, this.onOpenLibrary});
+
+  final VoidCallback? onOpenLibrary;
 
   @override
   State<AccountScreen> createState() => AccountScreenState();
@@ -212,6 +215,27 @@ class AccountScreenState extends State<AccountScreen> {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
+                  if (widget.onOpenLibrary != null) ...[
+                    _SettingsTile(
+                      icon: Icons.collections_bookmark_outlined,
+                      title: 'Studio Vault & Library',
+                      subtitle: 'All your generated scripts, frames and videos',
+                      onTap: widget.onOpenLibrary!,
+                    ),
+                    const Divider(indent: 68),
+                  ],
+                  _SettingsTile(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'Solana Self-Custody Wallet',
+                    subtitle: 'Manage 12-word phrase, SOL balance and transfers',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: 'DexWalletScreen'),
+                        builder: (_) => DexWalletScreen(onOpenPlans: _openPlans),
+                      ),
+                    ),
+                  ),
+                  const Divider(indent: 68),
                   _SettingsTile(
                     icon: Icons.tune_rounded,
                     title: 'Creative preferences',

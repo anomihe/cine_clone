@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:cineqo/api/api_client.dart';
 import 'package:cineqo/api/models.dart';
 import 'package:cineqo/api/app_api.dart';
+import 'package:cineqo/utils/pow_solver.dart';
 
 /// One test per API call the app makes: the request it sends (method, path, token, body)
 /// and what it reads back from a reply shaped like the live API's.
@@ -110,6 +112,70 @@ void main() {
         'password': 'pw',
       });
       expect(res.user.id, 'u1');
+    });
+
+    test('2-step challenge + PoW + OTP registration endpoints', () async {
+      final challengeSolution = await PowSolver.solve(
+        challengeId: 'cid-123',
+        nonce: 'abcd1234',
+        difficulty: 8,
+      );
+      final digest = sha256.convert(
+        utf8.encode('cid-123:abcd1234:$challengeSolution'),
+      );
+      expect(digest.bytes.first, 0);
+
+      final api1 = apiWith(
+        (_) => {
+          'challengeId': 'cid-123',
+          'nonce': 'abcd1234',
+          'difficulty': 8,
+          'minSolveTimeMs': 800,
+          'expiresInSeconds': 300,
+          'turnstileRequired': false,
+          'appCheckRequired': false,
+        },
+      );
+      final ch = await api1.authChallenge();
+      expectCall('GET', '/auth/challenge', auth: false);
+      expect(ch.challengeId, 'cid-123');
+      expect(ch.difficulty, 8);
+
+      final api2 = apiWith(
+        (_) => {
+          'verificationRequired': true,
+          'email': 'ada@example.com',
+          'message': 'We sent a 6-digit verification code to your email.',
+          'expiresInSeconds': 600,
+          'resendCooldownSeconds': 60,
+        },
+      );
+      final pending = await api2.initiateRegistration(
+        name: 'Ada Okafor',
+        email: 'ada@example.com',
+        password: 'StrongPass123',
+        challengeId: 'cid-123',
+        powSolution: challengeSolution,
+      );
+      expectCall('POST', '/auth/register/initiate', auth: false);
+      expect(body(), {
+        'name': 'Ada Okafor',
+        'email': 'ada@example.com',
+        'password': 'StrongPass123',
+        'challengeId': 'cid-123',
+        'powSolution': challengeSolution,
+        'website': '',
+      });
+      expect(pending.verificationRequired, isTrue);
+
+      final api3 = apiWith((_) => {'accessToken': 'verified-tok', 'user': user});
+      final verified = await api3.verifyRegistration(
+        email: 'ada@example.com',
+        code: '482910',
+      );
+      expectCall('POST', '/auth/register/verify', auth: false);
+      expect(body(), {'email': 'ada@example.com', 'code': '482910'});
+      expect(verified.token, 'verified-tok');
     });
 
     test('forgot password', () async {
