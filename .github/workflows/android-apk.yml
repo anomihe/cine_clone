@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
-      apk-url: ${{ steps.upload.outputs.artifact-url }}
+      apk-url: ${{ steps.release.outputs.apk-url }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,13 +39,43 @@ jobs:
         run: flutter build apk --release
 
       - name: Upload APK
-        id: upload
         uses: actions/upload-artifact@v7
         with:
           name: cineqo-android-${{ github.run_number }}-${{ github.run_attempt }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish public APK
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.APK_RELEASE_TOKEN }}
+          RELEASE_REPO: Rick-Development/cineqo-android-builds
+        shell: bash
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set the APK_RELEASE_TOKEN Actions secret to publish the APK."
+            exit 1
+          fi
+
+          read -r visibility branch <<< "$(gh repo view "$RELEASE_REPO" \
+            --json visibility,defaultBranchRef --jq '[.visibility, .defaultBranchRef.name] | @tsv')"
+          if [[ "$visibility" != PUBLIC || -z "$branch" ]]; then
+            echo "::error::The APK release repository must be public and have an initial commit."
+            exit 1
+          fi
+
+          tag="android-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" build/app/outputs/flutter-apk/app-release.apk \
+            --repo "$RELEASE_REPO" --target "$branch" --draft \
+            --title "CINEQO Android build #${GITHUB_RUN_NUMBER} (attempt ${GITHUB_RUN_ATTEMPT})" \
+            --notes "Android APK for sideloading."
+          gh release edit "$tag" --repo "$RELEASE_REPO" --draft=false
+
+          apk_url="https://github.com/$RELEASE_REPO/releases/download/$tag/app-release.apk"
+          curl --fail --silent --show-error --location --range 0-0 \
+            --retry 3 --max-time 30 --output /dev/null "$apk_url"
+          printf 'apk-url=%s\n' "$apk_url" >> "$GITHUB_OUTPUT"
 
   email:
     name: Email APK download link
@@ -71,6 +101,7 @@ jobs:
           import ssl
           from email.message import EmailMessage
           from email.utils import formataddr
+          from html import escape
 
           for name in ("MAIL_PASSWORD", "APK_URL"):
               if not os.environ.get(name):
@@ -79,13 +110,53 @@ jobs:
           message = EmailMessage()
           message["From"] = formataddr((os.environ["MAIL_FROM_NAME"], os.environ["MAIL_FROM_ADDRESS"]))
           message["To"] = "rickdeprogrammer@gmail.com"
-          message["Subject"] = f"CINEQO Android APK ready (build {os.environ['GITHUB_RUN_NUMBER']})"
+          build_number = os.environ["GITHUB_RUN_NUMBER"]
+          commit = os.environ["GITHUB_SHA"][:7]
+          apk_url = os.environ["APK_URL"]
+          run_url = os.environ["RUN_URL"]
+          message["Subject"] = f"CINEQO Android APK ready (build {build_number})"
           message.set_content(
-              f"Download the Android APK: {os.environ['APK_URL']}\n\n"
-              "Sign in to GitHub with repository access, download the ZIP, "
-              "and extract app-release.apk. The download expires after 30 days.\n\n"
-              f"Commit: {os.environ['GITHUB_SHA']}\n"
-              f"Workflow run: {os.environ['RUN_URL']}\n"
+              f"CINEQO AI · Android build #{build_number}\n\n"
+              f"Download the Android APK: {apk_url}\n\n"
+              "Open the link on your Android device to download app-release.apk directly. "
+              "No GitHub sign-in is required.\n\n"
+              f"Commit: {commit}\n"
+              f"Workflow run: {run_url}\n"
+          )
+          message.add_alternative(
+              f"""<!doctype html>
+          <html lang="en">
+          <body style="margin:0;background:#f4f5f9;color:#0b1020;font-family:Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr><td align="center" style="padding:24px 12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                       style="max-width:560px;background:#ffffff;border:1px solid #e1e4ec;border-radius:16px;">
+                  <tr><td bgcolor="#0b1020"
+                          style="padding:24px 28px;border-top:5px solid #e8175d;color:#ffffff;border-radius:15px 15px 0 0;">
+                    <strong style="font-size:18px;">CINEQO AI</strong>
+                    <p style="margin:8px 0 0;color:#cbd0df;font-size:14px;">Android build #{escape(build_number)}</p>
+                  </td></tr>
+                  <tr><td style="padding:28px;">
+                    <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;">Your Android APK is ready</h1>
+                    <p style="margin:0 0 22px;font-size:16px;line-height:1.5;">
+                      Open the link on your Android device to download <strong>app-release.apk</strong> directly.
+                    </p>
+                    <a href="{escape(apk_url)}"
+                       style="display:inline-block;padding:14px 22px;background:#c81350;color:#ffffff;border-radius:8px;font-size:16px;font-weight:bold;text-decoration:none;">
+                      Download APK
+                    </a>
+                    <p style="margin:14px 0 0;color:#4f5568;font-size:14px;">No GitHub sign-in required.</p>
+                  </td></tr>
+                  <tr><td style="padding:18px 28px;border-top:1px solid #e1e4ec;color:#4f5568;font-size:14px;line-height:1.5;">
+                    Commit <code>{escape(commit)}</code> &nbsp;·&nbsp;
+                    <a href="{escape(run_url)}" style="color:#9e1242;">View GitHub Actions run</a>
+                  </td></tr>
+                </table>
+              </td></tr>
+            </table>
+          </body>
+          </html>""",
+              subtype="html",
           )
 
           with smtplib.SMTP(os.environ["MAIL_HOST"], int(os.environ["MAIL_PORT"]), timeout=30) as client:
