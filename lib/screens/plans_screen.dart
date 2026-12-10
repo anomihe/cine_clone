@@ -127,7 +127,12 @@ class PlansScreenState extends State<PlansScreen> {
 }
 
 class PlanTile extends StatelessWidget {
-  const PlanTile({required this.plan, required this.current, this.onBuy});
+  const PlanTile({
+    super.key,
+    required this.plan,
+    required this.current,
+    this.onBuy,
+  });
   final Plan plan;
   final bool current;
   final VoidCallback? onBuy;

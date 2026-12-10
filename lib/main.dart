@@ -13,7 +13,6 @@ import 'state/onboarding_controller.dart';
 import 'state/theme_controller.dart';
 import 'theme.dart';
 import 'wallet/dex_wallet.dart';
-import 'widgets/common.dart';
 import 'brand.dart';
 
 void main() {

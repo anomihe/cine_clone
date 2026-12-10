@@ -64,8 +64,9 @@ class ApiException implements Exception {
   }
 
   static String _defaultMessage(int status) {
-    if (status >= 500)
+    if (status >= 500) {
       return 'Something went wrong on our side. Please try again in a moment.';
+    }
     if (status == 401) return 'Your session has ended. Please log in again.';
     if (status == 403) return 'You do not have access to this.';
     if (status == 404) return 'We could not find what you were looking for.';
@@ -157,7 +158,7 @@ class ApiClient {
       res = await http.Response.fromStream(
         await _http.send(request).timeout(AppConfig.requestTimeout),
       );
-    } on TimeoutException catch (e) {
+    } on TimeoutException {
       stopwatch.stop();
       AppLogger.httpError(
         method: method,

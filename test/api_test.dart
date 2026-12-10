@@ -16,8 +16,9 @@ void main() {
       requests.add(req);
       final key = '${req.method} ${req.url.path}';
       final handler = routes[key];
-      if (handler == null)
+      if (handler == null) {
         return http.Response(jsonEncode({'message': 'Not found'}), 404);
+      }
       final body = handler(req);
       if (body is http.Response) return body;
       return http.Response(
@@ -360,4 +361,37 @@ void main() {
     expect(e.message, 'name must be longer. password too short');
     expect(e.code, 'VALIDATION_FAILED');
   });
+
+  test(
+    'reportContent posts the report with an optional id and details',
+    () async {
+      final api = apiWith({
+        'POST /api/v1/reports': (_) => {
+          'report': {'id': 'r1', 'status': 'OPEN'},
+        },
+      });
+      api.client.token = 'tok';
+
+      await api.reportContent(
+        targetType: 'IMAGE',
+        targetId: 'img-1',
+        reason: 'HATE',
+        details: '  offensive  ',
+      );
+      await api.reportContent(targetType: 'CHAT_MESSAGE', reason: 'OTHER');
+
+      expect(requests, hasLength(2));
+      expect(requests[0].headers['Authorization'], 'Bearer tok');
+      expect(jsonDecode(requests[0].body), {
+        'targetType': 'IMAGE',
+        'targetId': 'img-1',
+        'reason': 'HATE',
+        'details': 'offensive',
+      });
+      expect(jsonDecode(requests[1].body), {
+        'targetType': 'CHAT_MESSAGE',
+        'reason': 'OTHER',
+      });
+    },
+  );
 }

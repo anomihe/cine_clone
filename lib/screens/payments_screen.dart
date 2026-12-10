@@ -804,9 +804,7 @@ class PaymentHistoryScreen extends StatefulWidget {
 }
 
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
-  late Future<List<Payment>> _future = context
-      .read<AppApi>()
-      .paymentHistory();
+  late Future<List<Payment>> _future = context.read<AppApi>().paymentHistory();
 
   Future<void> _refresh() async {
     final f = context.read<AppApi>().paymentHistory();

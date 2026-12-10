@@ -58,11 +58,12 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
       await controller.setLooping(true);
       if (mounted) setState(() {});
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'The video could not be loaded. Check your connection and try again.',
         );
+      }
     }
   }
 

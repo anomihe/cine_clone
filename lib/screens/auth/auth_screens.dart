@@ -57,62 +57,61 @@ class _AuthFrame extends StatelessWidget {
                           ? bottomInset
                           : MediaQuery.paddingOf(context).bottom),
                 ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const FadeSlideIn(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Wordmark(height: 40),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const FadeSlideIn(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Wordmark(height: 40),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 36),
-                    FadeSlideIn(
-                      delay: const Duration(milliseconds: 80),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineLarge?.copyWith(fontSize: 34),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              subtitle,
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                          ],
+                      const SizedBox(height: 36),
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 80),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: Theme.of(context).textTheme.headlineLarge
+                                    ?.copyWith(fontSize: 34),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                subtitle,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    FadeSlideIn(
-                      delay: const Duration(milliseconds: 160),
-                      child: GlassPanel(
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: children,
+                      const SizedBox(height: 28),
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 160),
+                        child: GlassPanel(
+                          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: children,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -311,7 +310,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: TextButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        settings: const RouteSettings(name: 'ForgotPasswordScreen'),
+                        settings: const RouteSettings(
+                          name: 'ForgotPasswordScreen',
+                        ),
                         builder: (_) => const ForgotPasswordScreen(),
                       ),
                     ),
@@ -386,7 +387,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _prefetchChallenge() async {
     try {
-      final challenge = await context.read<AuthController>().api.authChallenge();
+      final challenge = await context
+          .read<AuthController>()
+          .api
+          .authChallenge();
       if (!mounted) return;
       _prefetchedChallenge = challenge;
       _prefetchedAt = DateTime.now();
@@ -453,7 +457,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
 
       // Ensure human behavioral timing floor is satisfied on quick retries.
-      final elapsedMs = DateTime.now().difference(issuedLocallyAt).inMilliseconds;
+      final elapsedMs = DateTime.now()
+          .difference(issuedLocallyAt)
+          .inMilliseconds;
       final remainingMs = challenge.minSolveTimeMs - elapsedMs;
       if (remainingMs > 0) {
         await Future<void>.delayed(Duration(milliseconds: remainingMs + 40));
@@ -701,7 +707,9 @@ class _VerifyRegistrationScreenState extends State<VerifyRegistrationScreen> {
         appCheckToken = await AppConfig.appCheckTokenProvider!();
       }
 
-      final elapsedMs = DateTime.now().difference(issuedLocallyAt).inMilliseconds;
+      final elapsedMs = DateTime.now()
+          .difference(issuedLocallyAt)
+          .inMilliseconds;
       final remainingMs = challenge.minSolveTimeMs - elapsedMs;
       if (remainingMs > 0) {
         await Future<void>.delayed(Duration(milliseconds: remainingMs + 40));
@@ -718,7 +726,9 @@ class _VerifyRegistrationScreenState extends State<VerifyRegistrationScreen> {
       );
 
       if (!mounted) return;
-      setState(() => _info = 'A fresh 6-digit code was sent to ${widget.email}.');
+      setState(
+        () => _info = 'A fresh 6-digit code was sent to ${widget.email}.',
+      );
       _startCooldown(pending.resendCooldownSeconds);
     } catch (e) {
       if (!mounted) return;
@@ -906,7 +916,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
-                      settings: const RouteSettings(name: 'ResetPasswordScreen'),
+                      settings: const RouteSettings(
+                        name: 'ResetPasswordScreen',
+                      ),
                       builder: (_) => const ResetPasswordScreen(),
                     ),
                   ),

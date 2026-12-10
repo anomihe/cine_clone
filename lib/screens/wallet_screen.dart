@@ -226,8 +226,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                       try {
                         await context.read<DexWallet>().importWallet(phrase);
                         if (ctx.mounted) Navigator.pop(ctx);
-                        if (mounted)
+                        if (context.mounted) {
                           showMessage(context, 'Wallet imported successfully!');
+                        }
                       } catch (e) {
                         setSheetState(() {
                           localError = e is FormatException
@@ -482,7 +483,7 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                                 amount: amount,
                               );
                               if (ctx.mounted) Navigator.pop(ctx);
-                              if (mounted) {
+                              if (context.mounted) {
                                 showMessage(
                                   context,
                                   'Sent ${amount.toStringAsFixed(4)} SOL! Tx: ${_short(txHash)}',
@@ -742,8 +743,9 @@ class _DexWalletScreenState extends State<DexWalletScreen> {
                         );
                         if (ok == true) {
                           await wallet.disconnect();
-                          if (mounted)
+                          if (context.mounted) {
                             showMessage(context, 'Wallet disconnected');
+                          }
                         }
                       },
                     ),
@@ -766,8 +768,6 @@ class _UnconnectedHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

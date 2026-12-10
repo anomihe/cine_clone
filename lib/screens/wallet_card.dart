@@ -178,7 +178,10 @@ class _WalletCardState extends State<WalletCard> {
             // ---- Connected state ----
             if (_isConnected) ...[
               // Balance row
-              _BalanceRow(balance: _balance, onRefresh: () => _fetchBalance(_persistedAddress!)),
+              _BalanceRow(
+                balance: _balance,
+                onRefresh: () => _fetchBalance(_persistedAddress!),
+              ),
               const SizedBox(height: 10),
               if (_persistedMasked != null)
                 Text(
@@ -194,7 +197,6 @@ class _WalletCardState extends State<WalletCard> {
                 child: const Text('Disconnect wallet'),
               ),
             ]
-
             // ---- Disconnected state: key phrase entry ----
             else ...[
               WordBoxPhraseInput(
@@ -266,7 +268,10 @@ class _BalanceRow extends StatelessWidget {
           SizedBox(
             width: 14,
             height: 14,
-            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: scheme.primary,
+            ),
           )
         else
           InkWell(
@@ -274,7 +279,11 @@ class _BalanceRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(99),
             child: Padding(
               padding: const EdgeInsets.all(4),
-              child: Icon(Icons.refresh_rounded, size: 16, color: scheme.onSurfaceVariant),
+              child: Icon(
+                Icons.refresh_rounded,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
       ],

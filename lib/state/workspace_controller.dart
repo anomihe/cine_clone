@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -654,7 +653,7 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
-  static const int _maxPollAttempts = 180;
+  static const int _maxPollAttempts = 600; // ~3 min at 3s, then ~90 min at 10s
   int _pollFailures = 0;
   int _pollAttempts = 0;
 
@@ -673,7 +672,11 @@ class WorkspaceController extends ChangeNotifier {
       return;
     }
     _pollAttempts++;
-    final base = AppConfig.videoPollInterval;
+    // Fast checks for the first few minutes, then every 10s: long multi-scene renders can take
+    // well over half an hour, and the server fails + refunds anything stuck for 30 minutes.
+    final base = _pollAttempts > 60
+        ? const Duration(seconds: 10)
+        : AppConfig.videoPollInterval;
     final delay = _pollFailures == 0
         ? base
         : base * (1 << _pollFailures.clamp(0, 4));

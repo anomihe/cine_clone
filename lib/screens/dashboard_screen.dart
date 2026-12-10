@@ -80,7 +80,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthController>().user;
     final scheme = Theme.of(context).colorScheme;
-    final name = user?.name?.split(' ').first ?? 'Creator';
+    final firstName = user?.name.trim().split(' ').first ?? '';
+    final name = firstName.isEmpty ? 'Creator' : firstName;
 
     final used = _subscription?.used ?? user?.quotaUsed ?? 0;
     final limit = _subscription?.limit ?? user?.quotaLimit ?? 5;
@@ -153,6 +154,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'One idea is all it takes.',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
             ),
+
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Notice(
+                tone: Tone.warning,
+                title: 'Some of your studio data did not load',
+                message: _error!,
+                action: TextButton(
+                  onPressed: _loading ? null : _loadDashboardData,
+                  child: const Text('Try again'),
+                ),
+              ),
+            ],
 
             const SizedBox(height: 20),
 

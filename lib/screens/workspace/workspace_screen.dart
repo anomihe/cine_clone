@@ -8,6 +8,7 @@ import '../../state/auth_controller.dart';
 import '../../state/workspace_controller.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/report_sheet.dart';
 import '../../widgets/video_view.dart';
 import 'past_chats_screen.dart';
 
@@ -83,7 +84,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     }
   }
 
-  Future<void> _openProjectMenu(BuildContext context, WorkspaceController ws) async {
+  Future<void> _openProjectMenu(
+    BuildContext context,
+    WorkspaceController ws,
+  ) async {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -96,7 +100,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               ListTile(
                 leading: const Icon(Icons.add_circle_outline_rounded),
                 title: const Text('New Flow Project'),
-                subtitle: const Text('Start a fresh canvas; current work stays saved'),
+                subtitle: const Text(
+                  'Start a fresh canvas; current work stays saved',
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   ws.startOver();
@@ -125,7 +131,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 ListTile(
                   leading: const Icon(Icons.collections_bookmark_outlined),
                   title: const Text('Project Vault & Library'),
-                  subtitle: const Text('Browse all saved scripts, frames, and clips'),
+                  subtitle: const Text(
+                    'Browse all saved scripts, frames, and clips',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     widget.onOpenLibrary!();
@@ -138,7 +146,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     );
   }
 
-  Future<void> _openFramePicker(BuildContext context, WorkspaceController ws) async {
+  Future<void> _openFramePicker(
+    BuildContext context,
+    WorkspaceController ws,
+  ) async {
     if (ws.images.isEmpty && !ws.loadingImages) {
       await ws.loadImages();
     }
@@ -195,7 +206,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                                 Navigator.pop(ctx);
                                 _switchMode(ws, StudioMode.image);
                               },
-                              icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                              icon: const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 16,
+                              ),
                               label: const Text('Go to Image Mode'),
                             ),
                           )
@@ -505,9 +519,7 @@ class _ScriptStudioCanvas extends StatelessWidget {
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(
-                color: scheme.primary.withValues(alpha: 0.25),
-              ),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,8 +574,7 @@ class _ScriptStudioCanvas extends StatelessWidget {
                 index: i,
                 scene: script.scenes[i],
                 canDelete: script.scenes.length > 1,
-                onVisualChanged: (v) =>
-                    ws.edit((s) => s.scenes[i].visual = v),
+                onVisualChanged: (v) => ws.edit((s) => s.scenes[i].visual = v),
                 onNarrationChanged: (v) =>
                     ws.edit((s) => s.scenes[i].narration = v),
                 onDelete: () => ws.removeScene(i),
@@ -605,7 +616,11 @@ class _ScriptStudioCanvas extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.theaters_rounded, size: 18, color: scheme.primary),
+                    Icon(
+                      Icons.theaters_rounded,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -619,7 +634,10 @@ class _ScriptStudioCanvas extends StatelessWidget {
                     ),
                     const Text(
                       'View →',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -644,9 +662,9 @@ class _ScriptStudioCanvas extends StatelessWidget {
                 Text(
                   'AI Director & Storyboarder',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -702,14 +720,41 @@ class _ScriptStudioCanvas extends StatelessWidget {
                       ? null
                       : Border.all(color: scheme.outlineVariant),
                 ),
-                child: Text(
-                  msg.content,
-                  style: TextStyle(
-                    color: msg.isUser ? Colors.white : scheme.onSurface,
-                    fontSize: 14,
-                    height: 1.45,
-                  ),
-                ),
+                child: msg.isUser
+                    ? Text(
+                        msg.content,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          height: 1.45,
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            msg.content,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 14,
+                              height: 1.45,
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: ReportButton(
+                              targetType: 'CHAT_MESSAGE',
+                              targetId:
+                                  msg.id.startsWith('local-') ||
+                                      msg.id.startsWith('reply-')
+                                  ? null
+                                  : msg.id,
+                              size: 15,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
           if (ws.chatPending)
@@ -1142,14 +1187,29 @@ class _FlowImageCardState extends State<_FlowImageCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  widget.image.displayLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.image.displayLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 28,
+                      height: 24,
+                      child: ReportButton(
+                        targetType: 'IMAGE',
+                        targetId: widget.image.id,
+                        size: 15,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 SizedBox(
@@ -1205,7 +1265,11 @@ class _VideoStudioCanvas extends StatelessWidget {
         if (ws.projectVideos.isNotEmpty) ...[
           Row(
             children: [
-              const Icon(Icons.view_carousel_outlined, size: 18, color: Brand.accent),
+              const Icon(
+                Icons.view_carousel_outlined,
+                size: 18,
+                color: Brand.accent,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1248,7 +1312,9 @@ class _VideoStudioCanvas extends StatelessWidget {
                           : scheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: selected ? scheme.primary : scheme.outlineVariant,
+                        color: selected
+                            ? scheme.primary
+                            : scheme.outlineVariant,
                       ),
                     ),
                     child: Row(
@@ -1370,6 +1436,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                         icon: const Icon(Icons.add_rounded, size: 17),
                         label: const Text('Next Shot'),
                       ),
+                      ReportButton(targetType: 'VIDEO', targetId: activeJob.id),
                     ],
                   ),
                 ] else if (activeJob.failureReason != null) ...[
@@ -1398,9 +1465,9 @@ class _VideoStudioCanvas extends StatelessWidget {
                       ? 'Storyboard Ready to Render'
                       : 'Direct a Cinema Shot',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -1424,7 +1491,10 @@ class _VideoStudioCanvas extends StatelessWidget {
                   children: [
                     OutlinedButton.icon(
                       onPressed: onPickFrame,
-                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 17),
+                      icon: const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 17,
+                      ),
                       label: Text(
                         ws.startFrame == null
                             ? 'Attach Start Frame / Ingredient'
@@ -1433,7 +1503,9 @@ class _VideoStudioCanvas extends StatelessWidget {
                     ),
                     if (ws.draft != null)
                       FilledButton.tonalIcon(
-                        onPressed: ws.submitting ? null : () => ws.submitFlowVideo(''),
+                        onPressed: ws.submitting
+                            ? null
+                            : () => ws.submitFlowVideo(''),
                         icon: const Icon(Icons.theaters_rounded, size: 17),
                         label: const Text('Render Full Storyboard'),
                       )
@@ -1512,14 +1584,16 @@ class _FlowOmniboxComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final busy = ws.chatPending || ws.generating || ws.generatingImage || ws.submitting;
+    final busy =
+        ws.chatPending || ws.generating || ws.generatingImage || ws.submitting;
 
     final placeholder = switch (ws.mode) {
       StudioMode.script => 'Chat with AI Director or describe a story…',
       StudioMode.image => 'Describe a character Ingredient or scene frame…',
-      StudioMode.video => ws.startFrame != null
-          ? 'Describe how this Start Frame should move…'
-          : 'Describe your shot, lighting, and action…',
+      StudioMode.video =>
+        ws.startFrame != null
+            ? 'Describe how this Start Frame should move…'
+            : 'Describe your shot, lighting, and action…',
     };
 
     return Container(
@@ -1579,8 +1653,14 @@ class _FlowOmniboxComposer extends StatelessWidget {
                       PopupMenuItem(value: 15, child: Text('15s Short / Reel')),
                       PopupMenuItem(value: 30, child: Text('30s Marketing Ad')),
                       PopupMenuItem(value: 60, child: Text('1 Min Story')),
-                      PopupMenuItem(value: 120, child: Text('2 Min Short Film')),
-                      PopupMenuItem(value: 300, child: Text('5 Min Full Story')),
+                      PopupMenuItem(
+                        value: 120,
+                        child: Text('2 Min Short Film'),
+                      ),
+                      PopupMenuItem(
+                        value: 300,
+                        child: Text('5 Min Full Story'),
+                      ),
                     ],
                     child: Chip(
                       avatar: const Icon(Icons.timer_outlined, size: 15),
@@ -1665,7 +1745,9 @@ class _FlowOmniboxComposer extends StatelessWidget {
                   PopupMenuButton<int>(
                     onSelected: ws.setDuration,
                     itemBuilder: (_) => [
-                      for (final d in (ws.options?.durations ?? const [6, 15, 30, 60, 120, 300]))
+                      for (final d
+                          in (ws.options?.durations ??
+                              const [6, 15, 30, 60, 120, 300]))
                         PopupMenuItem(
                           value: d,
                           child: Text(
@@ -1699,7 +1781,10 @@ class _FlowOmniboxComposer extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   ActionChip(
-                    avatar: const Icon(Icons.add_photo_alternate_outlined, size: 15),
+                    avatar: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 15,
+                    ),
                     label: const Text(
                       'Frame / Ingredient',
                       style: TextStyle(fontSize: 12),
@@ -1722,7 +1807,11 @@ class _FlowOmniboxComposer extends StatelessWidget {
             child: Row(
               children: [
                 for (final (m, icon, title) in const [
-                  (StudioMode.script, Icons.chat_bubble_outline_rounded, 'Script'),
+                  (
+                    StudioMode.script,
+                    Icons.chat_bubble_outline_rounded,
+                    'Script',
+                  ),
                   (StudioMode.image, Icons.auto_awesome_outlined, 'Image'),
                   (StudioMode.video, Icons.movie_filter_outlined, 'Video'),
                 ])
@@ -1922,7 +2011,9 @@ class _FramePickerTileState extends State<_FramePickerTile> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    widget.isIngredientSelected ? '✓ Ingredient' : '+ Ingredient',
+                    widget.isIngredientSelected
+                        ? '✓ Ingredient'
+                        : '+ Ingredient',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,

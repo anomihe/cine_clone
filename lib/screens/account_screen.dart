@@ -227,11 +227,13 @@ class AccountScreenState extends State<AccountScreen> {
                   _SettingsTile(
                     icon: Icons.account_balance_wallet_outlined,
                     title: 'Solana Self-Custody Wallet',
-                    subtitle: 'Manage 12-word phrase, SOL balance and transfers',
+                    subtitle:
+                        'Manage 12-word phrase, SOL balance and transfers',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         settings: const RouteSettings(name: 'DexWalletScreen'),
-                        builder: (_) => DexWalletScreen(onOpenPlans: _openPlans),
+                        builder: (_) =>
+                            DexWalletScreen(onOpenPlans: _openPlans),
                       ),
                     ),
                   ),
@@ -242,7 +244,9 @@ class AccountScreenState extends State<AccountScreen> {
                     subtitle: 'Genres, style, tone and pacing',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        settings: const RouteSettings(name: 'PreferencesScreen'),
+                        settings: const RouteSettings(
+                          name: 'PreferencesScreen',
+                        ),
                         builder: (_) => const PreferencesScreen(),
                       ),
                     ),
@@ -262,7 +266,9 @@ class AccountScreenState extends State<AccountScreen> {
                     title: 'Payment history',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        settings: const RouteSettings(name: 'PaymentHistoryScreen'),
+                        settings: const RouteSettings(
+                          name: 'PaymentHistoryScreen',
+                        ),
                         builder: (_) => const PaymentHistoryScreen(),
                       ),
                     ),

@@ -6,6 +6,7 @@ import '../api/models.dart';
 import '../api/app_api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/report_sheet.dart';
 import '../widgets/video_view.dart';
 
 enum _Filter { all, withVideo, scriptsOnly }
@@ -365,6 +366,13 @@ class VideoDetailScreen extends StatelessWidget {
             onPressed: () => shareVideo(context, job),
             icon: Icons.ios_share,
             label: 'Save or share',
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () =>
+                showReportSheet(context, targetType: 'VIDEO', targetId: job.id),
+            icon: const Icon(Icons.flag_outlined, size: 18),
+            label: const Text('Report this video'),
           ),
         ],
       ),

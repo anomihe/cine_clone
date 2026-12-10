@@ -166,7 +166,7 @@ class AppApi {
       body: {
         'idea': idea,
         'sessionId': ?sessionId,
-        if (targetDurationSec != null) 'targetDurationSec': targetDurationSec,
+        'targetDurationSec': ?targetDurationSec,
       },
     ),
   );
@@ -238,10 +238,7 @@ class AppApi {
   }) async => FlowImage.fromJson(
     await client.patch(
       '/images/${_id(id)}',
-      body: {
-        if (isIngredient != null) 'isIngredient': isIngredient,
-        if (label != null) 'label': label,
-      },
+      body: {'isIngredient': ?isIngredient, 'label': ?label},
     ),
   );
 
@@ -292,8 +289,7 @@ class AppApi {
       '/videos',
       body: {
         if (scriptId != null && scriptId.isNotEmpty) 'scriptId': scriptId,
-        if (prompt != null && prompt.trim().isNotEmpty)
-          'prompt': prompt.trim(),
+        if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
         if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
         if (sourceImageId != null && sourceImageId.isNotEmpty)
           'sourceImageId': sourceImageId,
@@ -349,6 +345,27 @@ class AppApi {
       Preferences.fromJson(
         await client.put('/user/preferences', body: p.toJson()),
       );
+
+  /* ---------------- Reporting ---------------- */
+
+  /// Reports offensive AI-generated content for review.
+  /// [targetType] is VIDEO, IMAGE, SCRIPT or CHAT_MESSAGE; [reason] is a key of
+  /// `reportReasons` in widgets/report_sheet.dart.
+  Future<void> reportContent({
+    required String targetType,
+    String? targetId,
+    required String reason,
+    String? details,
+  }) => client.post(
+    '/reports',
+    body: {
+      'targetType': targetType,
+      if (targetId != null && targetId.isNotEmpty) 'targetId': targetId,
+      'reason': reason,
+      if (details != null && details.trim().isNotEmpty)
+        'details': details.trim(),
+    },
+  );
 
   /* ---------------- History ---------------- */
 

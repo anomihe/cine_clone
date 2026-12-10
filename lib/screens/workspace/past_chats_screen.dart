@@ -17,8 +17,7 @@ class PastChatsScreen extends StatefulWidget {
 class _PastChatsScreenState extends State<PastChatsScreen> {
   late Future<List<ChatSession>> _future = _load();
 
-  Future<List<ChatSession>> _load() =>
-      context.read<AppApi>().chatSessions();
+  Future<List<ChatSession>> _load() => context.read<AppApi>().chatSessions();
 
   Future<void> _refresh() async {
     final f = _load();

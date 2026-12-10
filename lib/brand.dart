@@ -7,7 +7,7 @@ class AppBrand {
   static const tagline = 'Ideas in. Videos out.';
 
   /// Website shown to users (plans, admin, legal pages).
-  static const domain = 'cineqo.ai';
+  static const domain = 'cineqo.org';
 
   /// URL scheme wallets use to send the user back to the app,
   /// e.g. cineqo://wallet. Must match AndroidManifest.xml and Info.plist.

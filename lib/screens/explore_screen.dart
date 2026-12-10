@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../api/app_api.dart';
 import '../api/models.dart';
-import '../brand.dart';
 import '../state/auth_controller.dart';
 import '../state/workspace_controller.dart';
 import '../theme.dart';
@@ -296,7 +295,10 @@ class ExploreScreenState extends State<ExploreScreen> {
                     ),
                     TextButton.icon(
                       onPressed: widget.onOpenLibrary,
-                      icon: const Icon(Icons.collections_bookmark_outlined, size: 16),
+                      icon: const Icon(
+                        Icons.collections_bookmark_outlined,
+                        size: 16,
+                      ),
                       label: const Text('All'),
                     ),
                   ],
@@ -337,7 +339,11 @@ class ExploreScreenState extends State<ExploreScreen> {
               const SizedBox(height: 26),
               Row(
                 children: [
-                  const Icon(Icons.live_tv_rounded, size: 20, color: Brand.accent),
+                  const Icon(
+                    Icons.live_tv_rounded,
+                    size: 20,
+                    color: Brand.accent,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
