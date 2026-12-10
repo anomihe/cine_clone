@@ -1,0 +1,95 @@
+name: Build and email Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      apk-url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+
+      - name: Install locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build release APK
+        env:
+          ORG_GRADLE_PROJECT_cineqoCiTestSigning: 'true'
+        run: flutter build apk --release
+
+      - name: Upload APK
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: cineqo-android-${{ github.run_number }}-${{ github.run_attempt }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  email:
+    name: Email APK download link
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Send email through CINEQO SMTP
+        env:
+          MAIL_HOST: mail.cineqo.org
+          MAIL_PORT: '587'
+          MAIL_USERNAME: no-reply@cineqo.org
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM_ADDRESS: no-reply@cineqo.org
+          MAIL_FROM_NAME: CINEQO AI
+          APK_URL: ${{ needs.build.outputs.apk-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import smtplib
+          import ssl
+          from email.message import EmailMessage
+          from email.utils import formataddr
+
+          for name in ("MAIL_PASSWORD", "APK_URL"):
+              if not os.environ.get(name):
+                  raise SystemExit(f"Missing {name}. The APK is available on the workflow run.")
+
+          message = EmailMessage()
+          message["From"] = formataddr((os.environ["MAIL_FROM_NAME"], os.environ["MAIL_FROM_ADDRESS"]))
+          message["To"] = "rickdeprogrammer@gmail.com"
+          message["Subject"] = f"CINEQO Android APK ready (build {os.environ['GITHUB_RUN_NUMBER']})"
+          message.set_content(
+              f"Download the Android APK: {os.environ['APK_URL']}\n\n"
+              "Sign in to GitHub with repository access, download the ZIP, "
+              "and extract app-release.apk. The download expires after 30 days.\n\n"
+              f"Commit: {os.environ['GITHUB_SHA']}\n"
+              f"Workflow run: {os.environ['RUN_URL']}\n"
+          )
+
+          with smtplib.SMTP(os.environ["MAIL_HOST"], int(os.environ["MAIL_PORT"]), timeout=30) as client:
+              client.starttls(context=ssl.create_default_context())
+              client.login(os.environ["MAIL_USERNAME"], os.environ["MAIL_PASSWORD"])
+              client.send_message(message)
+          PY

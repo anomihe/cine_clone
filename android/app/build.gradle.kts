@@ -46,7 +46,7 @@ android {
             storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
             storePassword = keystoreProperties["storePassword"] as String?
         }
-        // No debug key anywhere: debug builds are signed with the upload key too.
+        // Use the upload key for debug builds when it is configured.
         if (keystorePropertiesFile.exists()) {
             getByName("debug") {
                 keyAlias = keystoreProperties["keyAlias"] as String?
@@ -59,14 +59,19 @@ android {
 
     buildTypes {
         release {
-            // Never fall back to the debug key: Play rejects debug-signed uploads.
-            val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-            if (isReleaseTask && !keystorePropertiesFile.exists()) {
+            val tasks = gradle.startParameter.taskNames
+            val isReleaseTask = tasks.any { it.contains("Release", ignoreCase = true) }
+            val useCiTestSigning = !keystorePropertiesFile.exists() &&
+                providers.gradleProperty("cineqoCiTestSigning").orNull == "true" &&
+                tasks.isNotEmpty() &&
+                tasks.all { it.substringAfterLast(':') == "assembleRelease" }
+
+            if (isReleaseTask && !keystorePropertiesFile.exists() && !useCiTestSigning) {
                 throw GradleException(
                     "android/key.properties not found. Release builds must be signed with the upload key."
                 )
             }
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (useCiTestSigning) "debug" else "release")
         }
     }
 }
