@@ -189,7 +189,8 @@ class AppApi {
   /* ---------------- Explore & Flow Images ("Ingredients") ---------------- */
 
   Future<List<ShowcaseItem>> explore() async {
-    final res = await client.send('GET', '/explore', anonymous: true);
+    // The backend requires a signed-in user for the showcase (auth:sanctum).
+    final res = await client.get('/explore');
     return unwrapList(res, ['showcase']).map(ShowcaseItem.fromJson).toList();
   }
 

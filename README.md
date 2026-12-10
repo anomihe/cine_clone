@@ -31,6 +31,18 @@ flutter build ipa                # iOS, needs a Mac with Xcode
 
 Release builds need `android/key.properties` (see `key.properties.example`).
 
+## Android APK delivery
+
+GitHub Actions runs `flutter build apk --release` on every push to `main`. You can also run **Build and email Android APK** from the repository's **Actions** tab. The workflow publishes `app-release.apk` to the separate public `Rick-Development/cineqo-android-builds` repository and emails a direct download link to `rickdeprogrammer@gmail.com`. The link works without signing in, and anyone with access to the public releases page can download the APK.
+
+The workflow signs the release-mode APK with the runner's Android debug key for sideloading. Each fresh runner can generate a different key, so installing a later build may require uninstalling the earlier one. The Play Store bundle still requires the upload key.
+
+Initialize the public release repository with a README so it has a default branch. Keep the Flutter source in the private repository. Create a fine-grained GitHub token scoped to the public release repository with **Contents: Read and write**. Add it as `APK_RELEASE_TOKEN` under **Settings → Secrets and variables → Actions** in the private source repository.
+
+The `MAIL_PASSWORD` secret supplies the SMTP password. The workflow sends from `no-reply@cineqo.org` using `mail.cineqo.org:587` with STARTTLS.
+
+If publishing or email delivery fails after the build succeeds, download the APK from **Artifacts** on the workflow run page with GitHub repository access.
+
 ## Checks
 
 ```bash

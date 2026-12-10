@@ -363,6 +363,20 @@ void main() {
   });
 
   test(
+    'explore sends the signed-in token (the endpoint requires auth)',
+    () async {
+      final api = apiWith({
+        'GET /api/v1/explore': (_) => {'showcase': []},
+      });
+      api.client.token = 'tok';
+
+      await api.explore();
+
+      expect(requests.single.headers['Authorization'], 'Bearer tok');
+    },
+  );
+
+  test(
     'reportContent posts the report with an optional id and details',
     () async {
       final api = apiWith({
