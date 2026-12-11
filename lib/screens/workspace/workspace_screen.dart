@@ -180,7 +180,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                       Text(
                         'Attach Start Frame & Ingredients',
                         style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -269,13 +269,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       appBar: AppBar(
         titleSpacing: 14,
         title: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(Radii.sm),
           onTap: () => _openProjectMenu(context, ws),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(Radii.sm),
               border: Border.all(color: scheme.outlineVariant),
             ),
             child: Row(
@@ -321,7 +321,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: InkWell(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 onTap: widget.onOpenPlans,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -329,23 +329,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.28),
-                    ),
+                    borderRadius: BorderRadius.circular(Radii.sm),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.bolt_rounded, size: 15, color: scheme.primary),
-                      const SizedBox(width: 2),
                       Text(
-                        '$creditsLeft',
+                        creditsLeft == 1 ? '1 credit' : '$creditsLeft credits',
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
                         ),
                       ),
                     ],
@@ -490,7 +485,7 @@ class _ScriptStudioCanvas extends StatelessWidget {
                     Text(
                       script.title,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -664,7 +659,7 @@ class _ScriptStudioCanvas extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(
                     context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -713,8 +708,9 @@ class _ScriptStudioCanvas extends StatelessWidget {
                   vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  gradient: msg.isUser ? scheme.brandGradient : null,
-                  color: msg.isUser ? null : scheme.surfaceContainerHigh,
+                  color: msg.isUser
+                      ? scheme.surfaceContainerHighest
+                      : scheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(16),
                   border: msg.isUser
                       ? null
@@ -723,8 +719,8 @@ class _ScriptStudioCanvas extends StatelessWidget {
                 child: msg.isUser
                     ? Text(
                         msg.content,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: scheme.onSurface,
                           fontSize: 14,
                           height: 1.45,
                         ),
@@ -851,13 +847,13 @@ class _StoryboardSceneCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(Radii.sm),
                 ),
                 child: Text(
                   'SCENE ${index + 1}',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: scheme.primary,
                   ),
                 ),
@@ -1102,7 +1098,7 @@ class _FlowImageCardState extends State<_FlowImageCard> {
         borderRadius: BorderRadius.circular(Radii.md),
         border: Border.all(
           color: widget.image.isIngredient
-              ? const Color(0xFFF59E0B).withValues(alpha: 0.65)
+              ? Brand.sun.withValues(alpha: 0.65)
               : scheme.outlineVariant,
         ),
       ),
@@ -1132,7 +1128,7 @@ class _FlowImageCardState extends State<_FlowImageCard> {
                   left: 6,
                   child: InkWell(
                     onTap: widget.onToggleIngredient,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(Radii.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -1140,7 +1136,7 @@ class _FlowImageCardState extends State<_FlowImageCard> {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.68),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(Radii.sm),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1149,7 +1145,7 @@ class _FlowImageCardState extends State<_FlowImageCard> {
                             Icons.extension_rounded,
                             size: 13,
                             color: widget.image.isIngredient
-                                ? const Color(0xFFFBBF24)
+                                ? Brand.sun
                                 : Colors.white70,
                           ),
                           const SizedBox(width: 4),
@@ -1277,7 +1273,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
                 ),
@@ -1323,7 +1319,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                         Text(
                           'Shot ${ws.projectVideos.length - i}',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             fontSize: 12,
                             color: selected ? scheme.primary : scheme.onSurface,
                           ),
@@ -1370,7 +1366,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                       child: Text(
                         activeJob.scriptTitle,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
                       ),
@@ -1467,7 +1463,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(
                     context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -1751,14 +1747,14 @@ class _FlowOmniboxComposer extends StatelessWidget {
                         PopupMenuItem(
                           value: d,
                           child: Text(
-                            '${WorkspaceController.formatDurationLabel(d)} (${WorkspaceController.creditCostForDuration(d)}⚡)',
+                            '${WorkspaceController.formatDurationLabel(d)} (${WorkspaceController.creditCostForDuration(d)} credits)',
                           ),
                         ),
                     ],
                     child: Chip(
                       avatar: const Icon(Icons.timer_outlined, size: 15),
                       label: Text(
-                        '${WorkspaceController.formatDurationLabel(ws.duration ?? 15)} • ${WorkspaceController.creditCostForDuration(ws.duration ?? 15)}⚡',
+                        '${WorkspaceController.formatDurationLabel(ws.duration ?? 15)} · ${WorkspaceController.creditCostForDuration(ws.duration ?? 15)} credits',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
@@ -1802,7 +1798,7 @@ class _FlowOmniboxComposer extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(Radii.sm),
             ),
             child: Row(
               children: [
@@ -1823,8 +1819,10 @@ class _FlowOmniboxComposer extends StatelessWidget {
                         duration: Motion.fast,
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         decoration: BoxDecoration(
-                          gradient: ws.mode == m ? scheme.brandGradient : null,
-                          borderRadius: BorderRadius.circular(999),
+                          color: ws.mode == m
+                              ? scheme.surfaceContainerHighest
+                              : null,
+                          borderRadius: BorderRadius.circular(Radii.sm),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1833,7 +1831,7 @@ class _FlowOmniboxComposer extends StatelessWidget {
                               icon,
                               size: 14,
                               color: ws.mode == m
-                                  ? Colors.white
+                                  ? scheme.onSurface
                                   : scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 5),
@@ -1843,7 +1841,7 @@ class _FlowOmniboxComposer extends StatelessWidget {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: ws.mode == m
-                                    ? Colors.white
+                                    ? scheme.onSurface
                                     : scheme.onSurfaceVariant,
                               ),
                             ),
@@ -1886,25 +1884,25 @@ class _FlowOmniboxComposer extends StatelessWidget {
                 width: 44,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: scheme.brandGradient,
-                    shape: BoxShape.circle,
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(Radii.md),
                   ),
                   child: IconButton(
                     onPressed: busy ? null : onSubmit,
                     icon: busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
-                              color: Colors.white,
+                              color: scheme.onPrimary,
                             ),
                           )
                         : Icon(
                             ws.mode == StudioMode.script
                                 ? Icons.arrow_upward_rounded
                                 : Icons.auto_awesome_rounded,
-                            color: Colors.white,
+                            color: scheme.onPrimary,
                             size: 20,
                           ),
                   ),
@@ -1981,14 +1979,14 @@ class _FramePickerTileState extends State<_FramePickerTile> {
                   ),
                   decoration: BoxDecoration(
                     color: scheme.primary,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(Radii.sm),
                   ),
-                  child: const Text(
+                  child: Text(
                     'START FRAME',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: scheme.onPrimary,
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1998,7 +1996,7 @@ class _FramePickerTileState extends State<_FramePickerTile> {
               right: 6,
               child: InkWell(
                 onTap: widget.onToggleIngredient,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -2006,9 +2004,9 @@ class _FramePickerTileState extends State<_FramePickerTile> {
                   ),
                   decoration: BoxDecoration(
                     color: widget.isIngredientSelected
-                        ? const Color(0xFFF59E0B)
+                        ? Brand.sun
                         : Colors.black54,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(Radii.sm),
                   ),
                   child: Text(
                     widget.isIngredientSelected

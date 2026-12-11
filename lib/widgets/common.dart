@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../brand.dart';
 import '../theme.dart';
 
-/// The logo lockup: the mark on its gradient tile, then the name.
+/// The logo lockup: the mark on its tile, then the name.
 /// Drawn in code so renaming the app is a one-line change in brand.dart.
 class Wordmark extends StatelessWidget {
   const Wordmark({super.key, this.height = 30, this.onDark});
@@ -34,11 +34,13 @@ class Wordmark extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: Brand.display,
-                  fontWeight: FontWeight.w800,
-                  fontSize: height * 0.82,
+                  fontWeight: FontWeight.w600,
+                  fontSize: height * 0.62,
                   height: 1,
-                  letterSpacing: -height * 0.02,
-                  color: dark ? Colors.white : const Color(0xFF1A1426),
+                  letterSpacing: height * 0.04,
+                  color: dark
+                      ? const Color(0xFFF8F1E9)
+                      : const Color(0xFF1D1A20),
                 ),
               ),
             ),
@@ -49,7 +51,7 @@ class Wordmark extends StatelessWidget {
   }
 }
 
-/// The mark alone, white on the signature gradient tile.
+/// The mark alone, white on an accent tile.
 class LogoTile extends StatelessWidget {
   const LogoTile({super.key, this.size = 36, this.glow = false});
   final double size;
@@ -63,11 +65,10 @@ class LogoTile extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.16),
+      padding: EdgeInsets.all(size * 0.2),
       decoration: BoxDecoration(
         gradient: scheme.heroGradient,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        boxShadow: glow ? scheme.glow(size / 72) : null,
+        borderRadius: BorderRadius.circular(size * 0.24),
       ),
       child: Image.asset('assets/brand/mark.png', fit: BoxFit.contain),
     );
@@ -165,26 +166,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                // Soft glow behind icon
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        scheme.primary.withValues(alpha: 0.14),
-                        scheme.primary.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-                IconBadge(icon: icon, size: 72),
-              ],
-            ),
+            IconBadge(icon: icon, size: 56),
             const SizedBox(height: 20),
             Text(
               title,
@@ -218,7 +200,7 @@ class StatusPill extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -243,7 +225,7 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// The main call to action: brand gradient, with a spinner while [loading].
+/// The main call to action: solid accent, with a spinner while [loading].
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     super.key,
@@ -270,35 +252,25 @@ class LoadingButton extends StatelessWidget {
           duration: Motion.medium,
           curve: Motion.standard,
           decoration: BoxDecoration(
-            gradient: scheme.brandGradient,
+            color: scheme.primary,
             borderRadius: BorderRadius.circular(Radii.md),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            boxShadow: enabled
-                ? [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.34),
-                      blurRadius: 22,
-                      offset: const Offset(0, 10),
-                    ),
-                  ]
-                : null,
           ),
           child: FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.transparent,
               disabledBackgroundColor: Colors.transparent,
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white,
+              foregroundColor: scheme.onPrimary,
+              disabledForegroundColor: scheme.onPrimary,
               shadowColor: Colors.transparent,
             ),
             onPressed: enabled ? onPressed : null,
             child: loading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
+                      strokeWidth: 2,
+                      color: scheme.onPrimary,
                     ),
                   )
                 : Row(
@@ -320,88 +292,17 @@ class LoadingButton extends StatelessWidget {
   }
 }
 
-/// Aurora lighting behind hero areas (walkthrough, sign-in, Create): layered
-/// brand-coloured glows over a faint film-grid texture.
+/// Background for hero areas (walkthrough, sign-in, Explore). Intentionally
+/// plain: the theme surface carries the page, content provides the interest.
 class GlowBackground extends StatelessWidget {
   const GlowBackground({super.key, required this.child, this.grid = true});
   final Widget child;
+
+  /// Ignored; kept so existing call sites compile.
   final bool grid;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    Widget glow(Alignment at, double radius, Color c, double a) =>
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: at,
-                radius: radius,
-                colors: [
-                  c.withValues(alpha: a),
-                  c.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        );
-    return Stack(
-      children: [
-        glow(
-          const Alignment(0.95, -1.15),
-          1.25,
-          scheme.primary,
-          dark ? 0.34 : 0.16,
-        ),
-        glow(const Alignment(-1.25, 1.05), 1.05, Brand.pop, dark ? 0.12 : 0.07),
-        glow(const Alignment(-0.9, -0.6), 0.8, Brand.cool, dark ? 0.10 : 0.05),
-        if (grid)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ShaderMask(
-                // Fade the grid out towards the bottom so content stays clean.
-                shaderCallback: (r) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.white, Colors.transparent],
-                  stops: [0, 0.6],
-                ).createShader(r),
-                blendMode: BlendMode.dstIn,
-                child: CustomPaint(
-                  painter: _GridPainter(
-                    scheme.onSurface.withValues(alpha: dark ? 0.045 : 0.05),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        child,
-      ],
-    );
-  }
-}
-
-class _GridPainter extends CustomPainter {
-  const _GridPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const step = 32.0;
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (var x = 0.0; x <= size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
-    }
-    for (var y = 0.0; y <= size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GridPainter old) => old.color != color;
+  Widget build(BuildContext context) => child;
 }
 
 /// Shrinks its child slightly while pressed: tactile feedback without
@@ -509,7 +410,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
   }
 }
 
-/// A frosted, softly lifted panel for content that floats over the aurora.
+/// A raised panel for grouped content: solid surface, hairline border.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
@@ -537,7 +438,7 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-/// Text painted with the brand gradient, for a highlighted word in a headline.
+/// A highlighted word in a headline, set in the accent colour.
 class GradientText extends StatelessWidget {
   const GradientText(this.text, {super.key, this.style});
   final String text;
@@ -546,20 +447,15 @@ class GradientText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (r) => LinearGradient(
-        colors: dark
-            ? const [Color(0xFFFF5C8F), Brand.pop]
-            : const [Color(0xFFE8175D), Color(0xFFF4511E)],
-      ).createShader(r),
-      child: Text(text, style: style),
+    return Text(
+      text,
+      style: (style ?? const TextStyle()).copyWith(color: scheme.primary),
     );
   }
 }
 
-/// A rounded tinted square holding an icon, used in lists and cards.
+/// A rounded square holding an icon, used in lists and cards. Neutral unless
+/// a [color] is given, so the accent stays reserved for actions.
 class IconBadge extends StatelessWidget {
   const IconBadge({super.key, required this.icon, this.size = 40, this.color});
   final IconData icon;
@@ -569,19 +465,14 @@ class IconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final c = color ?? scheme.primary;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: color?.withValues(alpha: 0.12) ?? scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(size * 0.25),
       ),
-      child: Icon(
-        icon,
-        size: size * 0.5,
-        color: color ?? scheme.onPrimaryContainer,
-      ),
+      child: Icon(icon, size: size * 0.5, color: color ?? scheme.onSurface),
     );
   }
 }
@@ -599,8 +490,8 @@ class SectionLabel extends StatelessWidget {
         text.toUpperCase(),
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.1,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),

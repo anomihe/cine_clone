@@ -262,19 +262,11 @@ class _Thumb extends StatelessWidget {
       width: 68,
       height: 68,
       decoration: BoxDecoration(
-        gradient: has ? scheme.heroGradient : null,
-        color: has ? null : scheme.surfaceContainerHigh,
+        color: has
+            ? scheme.surfaceContainerHighest
+            : scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(Radii.md),
-        border: has ? null : Border.all(color: scheme.outlineVariant),
-        boxShadow: has
-            ? [
-                BoxShadow(
-                  color: scheme.primary.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Icon(
         done
@@ -282,7 +274,7 @@ class _Thumb extends StatelessWidget {
             : has
             ? Icons.movie_filter_outlined
             : Icons.description_outlined,
-        color: has ? Colors.white : scheme.onSurfaceVariant,
+        color: done ? scheme.onSurface : scheme.onSurfaceVariant,
         size: done ? 32 : 26,
       ),
     );

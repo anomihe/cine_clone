@@ -173,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Hit play on your video'), findsOneWidget);
-    await tester.tap(find.text('Get Started'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });

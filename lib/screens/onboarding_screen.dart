@@ -8,13 +8,11 @@ class _Slide {
   const _Slide({
     required this.title,
     required this.subtitle,
-    required this.colors,
     required this.art,
   });
 
   final String title;
   final String subtitle;
-  final List<Color> colors;
   final Widget art;
 }
 
@@ -23,21 +21,18 @@ const _slides = [
     title: 'Drop in any idea',
     subtitle:
         'A line, a mood, a half-formed thought. Chat it through with ${AppBrand.name} until the story clicks.',
-    colors: [Color(0xFFFF2E7E), Color(0xFFFF6A3D)],
     art: _ChatArt(),
   ),
   _Slide(
     title: 'Get a script in seconds',
     subtitle:
         'Scenes, shots and dialogue, laid out and ready. Tweak any line and it saves as you type.',
-    colors: [Color(0xFFFF6A1F), Color(0xFFFFB020)],
     art: _ScriptArt(),
   ),
   _Slide(
     title: 'Hit play on your video',
     subtitle:
         'Pick widescreen or vertical, then watch it render. Download or share it in one tap.',
-    colors: [Color(0xFF3D7BFF), Color(0xFFB04BFF)],
     art: _VideoArt(),
   ),
 ];
@@ -74,8 +69,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final slide = _slides[_page];
 
     return PopScope(
       canPop: _page == 0,
@@ -131,10 +124,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: on ? 26 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            gradient: on
-                                ? LinearGradient(colors: slide.colors)
-                                : null,
-                            color: on ? null : scheme.outline,
+                            color: on ? scheme.onSurface : scheme.outline,
                             borderRadius: BorderRadius.circular(8),
                           ),
                         );
@@ -143,25 +133,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          shape: const StadiumBorder(),
-                          gradient: scheme.brandGradient,
-                          shadows: scheme.glow(0.7),
-                        ),
-                        child: FilledButton(
-                          onPressed: _next,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                          ),
-                          child: Text(
-                            _isLast ? 'Get Started' : 'Next',
-                            style: text.titleMedium?.copyWith(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+                      child: FilledButton(
+                        onPressed: _next,
+                        child: Text(_isLast ? 'Get started' : 'Next'),
                       ),
                     ),
                   ],
@@ -194,36 +168,12 @@ class _SlideView extends StatelessWidget {
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Radii.xl),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: slide.colors,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: slide.colors.first.withValues(alpha: 0.35),
-                    blurRadius: 30,
-                    offset: const Offset(0, 14),
-                  ),
-                ],
+                color: scheme.surfaceContainerHigh,
+                border: Border.all(color: scheme.outlineVariant),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(Radii.xl),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -40,
-                      top: -40,
-                      child: _Circle(160, Colors.white.withValues(alpha: 0.14)),
-                    ),
-                    Positioned(
-                      left: -30,
-                      bottom: -50,
-                      child: _Circle(140, Colors.white.withValues(alpha: 0.10)),
-                    ),
-                    Center(child: slide.art),
-                  ],
-                ),
+                child: Stack(children: [Center(child: slide.art)]),
               ),
             ),
             const SizedBox(height: 28),
@@ -240,19 +190,6 @@ class _SlideView extends StatelessWidget {
   }
 }
 
-class _Circle extends StatelessWidget {
-  const _Circle(this.size, this.color);
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-  );
-}
-
 /// White card used inside every illustration.
 class _Panel extends StatelessWidget {
   const _Panel({required this.child});
@@ -264,12 +201,12 @@ class _Panel extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(Radii.lg),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.16),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
+          color: Colors.black.withValues(alpha: 0.12),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
         ),
       ],
     ),
@@ -356,7 +293,7 @@ class _ScriptArt extends StatelessWidget {
               n,
               style: const TextStyle(
                 fontFamily: Brand.display,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
             ),
@@ -378,9 +315,9 @@ class _ScriptArt extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          scene('1', Brand.pink),
-          scene('2', Brand.orange),
-          scene('3', Brand.cool),
+          scene('1', const Color(0xFF8C7F7A)),
+          scene('2', const Color(0xFF6E6461)),
+          scene('3', Brand.accent),
         ],
       ),
     );
@@ -435,7 +372,7 @@ class _VideoArt extends StatelessWidget {
         label,
         style: const TextStyle(
           fontFamily: Brand.display,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
       ),

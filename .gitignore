@@ -51,3 +51,6 @@ app.*.map.json
 play-store-icon*.png
 assets/brand/play-store-icon*.png
 PLAY_STORE_LISTING.md
+
+# Design-review renders (tool/screens)
+/tool/screens/out/

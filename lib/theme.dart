@@ -1,41 +1,43 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Brand colours. Keep in step with tool/brand/generate_brand_assets.ps1.
+/// Brand colours, aligned with the cineqo.org website: warm charcoal
+/// surfaces, warm off-white text and a single coral accent used sparingly.
 class Brand {
-  /// Hot pink → tangerine is the signature; sun yellow is the spark.
-  static const pink = Color(0xFFFF2E7E);
-  static const orange = Color(0xFFFF8A1F);
-  static const sun = Color(0xFFFFD23F);
+  /// The accent. Used for primary actions, focus and selection only.
+  static const pink = Color(0xFFFF795D);
+  static const orange = Color(0xFFFF9B85);
+  static const sun = Color(0xFFD9B46A);
 
-  /// Deep raspberry: brand colour for text and fills on light backgrounds.
-  static const deep = Color(0xFFC0104F);
+  /// Accent for text and fills on light backgrounds.
+  static const deep = Color(0xFFB4462B);
 
-  /// Bright pink that reads on dark backgrounds.
-  static const accent = Color(0xFFFF5C8F);
+  /// Accent that reads on dark backgrounds.
+  static const accent = Color(0xFFFF795D);
 
-  /// Solid fill behind white button labels.
-  static const accentStrong = Color(0xFFE8175D);
-  static const soft = Color(0xFFFFA26B);
-  static const pop = Color(0xFFFFB020);
-  static const cool = Color(0xFF3D7BFF);
+  /// Solid fill behind white button labels (AA contrast with white).
+  static const accentStrong = Color(0xFFC24E31);
+  static const soft = Color(0xFFFF9B85);
+  static const pop = Color(0xFFD9B46A);
+  static const cool = Color(0xFF8FA3B8);
 
-  /// Midnight navy surfaces for dark mode.
-  static const ink = Color(0xFF0B1020);
-  static const surface = Color(0xFF121A2E);
-  static const surface2 = Color(0xFF18223A);
-  static const surface3 = Color(0xFF212C47);
-  static const line = Color(0xFF2A3554);
+  /// Warm charcoal surfaces for dark mode (website: --background, --surface,
+  /// --raised, --border).
+  static const ink = Color(0xFF141217);
+  static const surface = Color(0xFF1D1A20);
+  static const surface2 = Color(0xFF262228);
+  static const surface3 = Color(0xFF2F2A31);
+  static const line = Color(0xFF373137);
 
   /// The splash and native launch screens use this regardless of theme.
-  static const launch = Color(0xFFE8175D);
+  static const launch = Color(0xFF141217);
 
-  static const success = Color(0xFF19C98F);
-  static const danger = Color(0xFFFF4D4F);
-  static const warning = Color(0xFFFFB020);
+  static const success = Color(0xFF6CC497);
+  static const danger = Color(0xFFEF6F5E);
+  static const warning = Color(0xFFE0B05C);
 
-  /// Display face for headings; DM Sans carries body text.
-  static const display = 'BricolageGrotesque';
+  /// One family throughout; hierarchy comes from size and weight.
+  static const display = 'DMSans';
   static const body = 'DMSans';
 }
 
@@ -52,10 +54,10 @@ class Space {
 }
 
 class Radii {
-  static const sm = 12.0;
-  static const md = 18.0;
-  static const lg = 26.0;
-  static const xl = 34.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 20.0;
 }
 
 /// Durations and curves, so every transition in the app moves the same way.
@@ -74,47 +76,47 @@ ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = dark
       ? const ColorScheme.dark(
-          primary: Color(0xFFFF4F86),
-          onPrimary: Colors.white,
-          primaryContainer: Color(0xFF3A1430),
-          onPrimaryContainer: Color(0xFFFFB8CF),
-          secondary: Brand.orange,
-          onSecondary: Color(0xFF1A0E00),
+          primary: Brand.accent,
+          onPrimary: Color(0xFF251317),
+          primaryContainer: Color(0xFF3A2622),
+          onPrimaryContainer: Color(0xFFFFC7B9),
+          secondary: Color(0xFFC3B8B5),
+          onSecondary: Color(0xFF1D1A20),
           tertiary: Brand.sun,
-          onTertiary: Color(0xFF221A00),
+          onTertiary: Color(0xFF231B0C),
           surface: Brand.ink,
-          onSurface: Color(0xFFF4F6FC),
-          onSurfaceVariant: Color(0xFF9AA3BD),
-          surfaceContainerLowest: Brand.ink,
-          surfaceContainerLow: Color(0xFF0F1526),
+          onSurface: Color(0xFFF8F1E9),
+          onSurfaceVariant: Color(0xFFB0A5A2),
+          surfaceContainerLowest: Color(0xFF100E12),
+          surfaceContainerLow: Color(0xFF19171C),
           surfaceContainer: Brand.surface,
           surfaceContainerHigh: Brand.surface2,
           surfaceContainerHighest: Brand.surface3,
-          outline: Color(0xFF39456A),
+          outline: Color(0xFF4A4349),
           outlineVariant: Brand.line,
           error: Brand.danger,
-          onError: Colors.white,
+          onError: Color(0xFF251317),
         )
       : const ColorScheme.light(
           primary: Brand.accentStrong,
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFFFFE1EA),
-          onPrimaryContainer: Color(0xFF8A0A36),
-          secondary: Color(0xFFE86A00),
+          primaryContainer: Color(0xFFF8E5DE),
+          onPrimaryContainer: Color(0xFF6B2616),
+          secondary: Color(0xFF6B6268),
           onSecondary: Colors.white,
-          tertiary: Color(0xFF2F6BFF),
+          tertiary: Color(0xFF8A6A2E),
           onTertiary: Colors.white,
-          surface: Color(0xFFFFF8F3),
-          onSurface: Color(0xFF1A1426),
-          onSurfaceVariant: Color(0xFF6B6078),
+          surface: Color(0xFFF7F4F1),
+          onSurface: Color(0xFF1D1A20),
+          onSurfaceVariant: Color(0xFF6B6268),
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Colors.white,
+          surfaceContainerLow: Color(0xFFFBF9F7),
           surfaceContainer: Colors.white,
-          surfaceContainerHigh: Color(0xFFFFEFE6),
-          surfaceContainerHighest: Color(0xFFFFE3D6),
-          outline: Color(0xFFEBCFC0),
-          outlineVariant: Color(0xFFF6E4DA),
-          error: Color(0xFFC4262E),
+          surfaceContainerHigh: Color(0xFFF0EBE7),
+          surfaceContainerHighest: Color(0xFFE8E2DD),
+          outline: Color(0xFFD3CBC5),
+          outlineVariant: Color(0xFFE6E0DB),
+          error: Color(0xFFB3261E),
           onError: Colors.white,
         );
 
@@ -135,7 +137,7 @@ ThemeData buildTheme(Brightness brightness) {
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: scheme.surface,
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: InkRipple.splashFactory,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
@@ -154,9 +156,9 @@ ThemeData buildTheme(Brightness brightness) {
       centerTitle: false,
       titleSpacing: 20,
       titleTextStyle: text.titleLarge?.copyWith(
-        fontSize: 24,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.6,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
       ),
     ),
     cardTheme: CardThemeData(
@@ -166,7 +168,7 @@ ThemeData buildTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.lg),
-        side: dark ? BorderSide(color: scheme.outlineVariant) : BorderSide.none,
+        side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -201,14 +203,15 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 54),
+        minimumSize: const Size(64, 50),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+        ),
         textStyle: const TextStyle(
-          fontFamily: Brand.display,
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-          letterSpacing: -0.1,
+          fontFamily: Brand.body,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
         ),
       ),
     ),
@@ -216,7 +219,9 @@ ThemeData buildTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+        ),
         side: BorderSide(color: scheme.outline),
         foregroundColor: scheme.onSurface,
         textStyle: const TextStyle(
@@ -230,7 +235,9 @@ ThemeData buildTheme(Brightness brightness) {
       style: ElevatedButton.styleFrom(
         minimumSize: const Size(64, 50),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+        ),
         elevation: 0,
         textStyle: const TextStyle(
           fontFamily: Brand.body,
@@ -267,15 +274,19 @@ ThemeData buildTheme(Brightness brightness) {
           fontWeight: FontWeight.w600,
           fontSize: 14,
         ),
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+        ),
       ),
     ),
     // The shell draws the frosted container; the bar itself stays clear.
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
       backgroundColor: Colors.transparent,
-      indicatorColor: scheme.primary.withValues(alpha: dark ? 0.24 : 0.14),
-      indicatorShape: const StadiumBorder(),
+      indicatorColor: scheme.onSurface.withValues(alpha: dark ? 0.08 : 0.06),
+      indicatorShape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+      ),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shadowColor: Colors.transparent,
@@ -284,7 +295,7 @@ ThemeData buildTheme(Brightness brightness) {
         (states) => IconThemeData(
           size: 24,
           color: states.contains(WidgetState.selected)
-              ? (dark ? const Color(0xFFFFB8CF) : scheme.primary)
+              ? scheme.onSurface
               : scheme.onSurfaceVariant,
         ),
       ),
@@ -294,7 +305,7 @@ ThemeData buildTheme(Brightness brightness) {
           fontSize: 11.5,
           letterSpacing: 0.1,
           fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w700
+              ? FontWeight.w600
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
               ? scheme.onSurface
@@ -312,7 +323,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? Brand.surface3 : const Color(0xFF1A1426),
+      backgroundColor: dark ? Brand.surface3 : const Color(0xFF1D1A20),
       contentTextStyle: const TextStyle(
         fontFamily: Brand.body,
         color: Colors.white,
@@ -358,7 +369,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: dark ? Brand.surface3 : const Color(0xFF1A1426),
+        color: dark ? Brand.surface3 : const Color(0xFF1D1A20),
         borderRadius: BorderRadius.circular(8),
       ),
       textStyle: const TextStyle(
@@ -368,7 +379,9 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      shape: const StadiumBorder(),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.sm)),
+      ),
       side: BorderSide(color: scheme.outlineVariant),
       backgroundColor: scheme.surfaceContainerHigh,
       selectedColor: scheme.primaryContainer,
@@ -384,22 +397,22 @@ ThemeData buildTheme(Brightness brightness) {
   );
 }
 
-/// Bricolage for headings with tightened tracking; DM Sans for everything else.
+/// One family; hierarchy from size and a restrained weight scale.
 TextTheme _textTheme(TextTheme t, ColorScheme scheme) {
   TextStyle? head(TextStyle? s, FontWeight w, double tracking) => s?.copyWith(
     fontFamily: Brand.display,
     fontWeight: w,
     letterSpacing: tracking,
     color: scheme.onSurface,
-    height: 1.15,
+    height: 1.2,
   );
   return t.copyWith(
-    displaySmall: head(t.displaySmall, FontWeight.w800, -1.4),
-    headlineLarge: head(t.headlineLarge, FontWeight.w800, -1.2),
-    headlineMedium: head(t.headlineMedium, FontWeight.w800, -1),
-    headlineSmall: head(t.headlineSmall, FontWeight.w800, -0.6),
-    titleLarge: head(t.titleLarge, FontWeight.w700, -0.3),
-    titleMedium: head(t.titleMedium, FontWeight.w700, -0.1),
+    displaySmall: head(t.displaySmall, FontWeight.w600, -0.8),
+    headlineLarge: head(t.headlineLarge, FontWeight.w600, -0.6),
+    headlineMedium: head(t.headlineMedium, FontWeight.w600, -0.5),
+    headlineSmall: head(t.headlineSmall, FontWeight.w600, -0.3),
+    titleLarge: head(t.titleLarge, FontWeight.w600, -0.2),
+    titleMedium: head(t.titleMedium, FontWeight.w600, -0.1),
     titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     bodyLarge: t.bodyLarge?.copyWith(height: 1.5),
     bodyMedium: t.bodyMedium?.copyWith(height: 1.45),
@@ -410,45 +423,31 @@ TextTheme _textTheme(TextTheme t, ColorScheme scheme) {
 /// Status colours and brand surfaces that hold up in both light and dark mode.
 extension StatusColors on ColorScheme {
   bool get _dark => brightness == Brightness.dark;
-  Color get success => _dark ? Brand.success : const Color(0xFF0E8A5F);
-  Color get warning => _dark ? Brand.warning : const Color(0xFF9A5B00);
+  Color get success => _dark ? Brand.success : const Color(0xFF2E7D57);
+  Color get warning => _dark ? Brand.warning : const Color(0xFF8A5A12);
 
-  /// The signature pink-to-tangerine sweep on primary actions. Dark enough
-  /// at both ends to carry white labels.
-  LinearGradient get brandGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFE8175D), Color(0xFFF4511E)],
-  );
+  /// Fill for primary actions. Deliberately flat: the accent is the signal,
+  /// not decoration. Pair with [onPrimary] for labels.
+  LinearGradient get brandGradient =>
+      LinearGradient(colors: [primary, primary]);
 
-  /// A richer three-stop sweep for hero cards and headline accents.
-  LinearGradient get heroGradient => const LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFE8175D), Color(0xFFFF4E3A), Color(0xFFFF8A1F)],
-    stops: [0, 0.5, 1],
-  );
+  /// Fill for the few places that carry the accent as a surface (logo tile,
+  /// selected states). Flat, like [brandGradient].
+  LinearGradient get heroGradient => LinearGradient(colors: [primary, primary]);
 
-  /// Frosted panel fill for floating chrome (nav bar, composer).
-  Color get glass => _dark
-      ? const Color(0xFF121A2E).withValues(alpha: 0.82)
-      : Colors.white.withValues(alpha: 0.86);
+  /// Fill for floating chrome (nav bar, composer): opaque, so text behind
+  /// never competes with it.
+  Color get glass => surfaceContainer;
 
-  /// A soft coloured shadow under raised brand elements.
-  List<BoxShadow> glow([double strength = 1]) => [
-    BoxShadow(
-      color: primary.withValues(alpha: (_dark ? 0.38 : 0.26) * strength),
-      blurRadius: 28 * strength,
-      offset: Offset(0, 10 * strength),
-    ),
-  ];
+  /// Kept for call sites; the design uses no coloured shadows.
+  List<BoxShadow> glow([double strength = 1]) => const [];
 
-  /// Neutral lift for floating surfaces.
+  /// Neutral lift for floating surfaces such as sheets and menus.
   List<BoxShadow> get lift => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: _dark ? 0.45 : 0.08),
-      blurRadius: 30,
-      offset: const Offset(0, 12),
+      color: Colors.black.withValues(alpha: _dark ? 0.28 : 0.06),
+      blurRadius: 16,
+      offset: const Offset(0, 4),
     ),
   ];
 }

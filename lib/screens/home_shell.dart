@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../api/app_api.dart';
 import '../api/models.dart';
 import '../state/workspace_controller.dart';
-import '../theme.dart';
 import '../utils/app_logger.dart';
 import 'account_screen.dart';
 import 'explore_screen.dart';
@@ -241,24 +240,14 @@ class _FloatingNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.glass,
-          borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(color: scheme.outlineVariant),
-          boxShadow: scheme.lift,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeBottom: true,
-            child: child,
-          ),
-        ),
+    // Docked to the bottom edge with a hairline: quiet chrome that never
+    // floats over content.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
+      child: SafeArea(top: false, child: child),
     );
   }
 }

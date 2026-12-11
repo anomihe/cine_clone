@@ -200,7 +200,7 @@ class PlanTile extends StatelessWidget {
               children: [
                 Text(
                   '${plan.price} SOL',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   plan.intervalLabel,

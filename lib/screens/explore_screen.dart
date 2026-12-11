@@ -173,9 +173,9 @@ class ExploreScreenState extends State<ExploreScreen> {
               const SizedBox(height: 10),
               Text(
                 item.title,
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
               Container(
@@ -246,10 +246,7 @@ class ExploreScreenState extends State<ExploreScreen> {
       appBar: AppBar(
         title: const Wordmark(height: 24),
         actions: [
-          _CreditsPill(
-            creditsLeft: creditsLeft,
-            onTap: widget.onOpenPlans,
-          ),
+          _CreditsPill(creditsLeft: creditsLeft, onTap: widget.onOpenPlans),
           const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(right: 14),
@@ -258,11 +255,13 @@ class ExploreScreenState extends State<ExploreScreen> {
               onTap: widget.onOpenProfile,
               child: CircleAvatar(
                 radius: 15,
-                backgroundColor: Brand.accentStrong,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest,
                 child: Text(
                   firstName.isNotEmpty ? firstName[0].toUpperCase() : 'C',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -389,26 +388,23 @@ class _CreditsPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(Radii.sm),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
+          borderRadius: BorderRadius.circular(Radii.sm),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bolt_rounded, size: 15, color: scheme.primary),
-            const SizedBox(width: 3),
             Text(
-              '$creditsLeft',
+              creditsLeft == 1 ? '1 credit' : '$creditsLeft credits',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
               ),
             ),
           ],
@@ -454,7 +450,7 @@ class _StudioLauncherCard extends StatelessWidget {
           Text(
             'What are we creating?',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.4,
             ),
           ),
@@ -487,12 +483,12 @@ class _StudioLauncherCard extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      gradient: scheme.heroGradient,
-                      shape: BoxShape.circle,
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(Radii.sm),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.arrow_forward_rounded,
-                      color: Colors.white,
+                      color: scheme.onPrimary,
                       size: 17,
                     ),
                   ),
@@ -507,7 +503,6 @@ class _StudioLauncherCard extends StatelessWidget {
                 child: _ModePill(
                   icon: Icons.chat_bubble_outline_rounded,
                   label: 'Script',
-                  accent: const Color(0xFF0EA5E9),
                   onTap: () => onOpenMode(StudioMode.script),
                 ),
               ),
@@ -516,7 +511,6 @@ class _StudioLauncherCard extends StatelessWidget {
                 child: _ModePill(
                   icon: Icons.auto_awesome_outlined,
                   label: 'Image',
-                  accent: const Color(0xFFF59E0B),
                   onTap: () => onOpenMode(StudioMode.image),
                 ),
               ),
@@ -525,7 +519,6 @@ class _StudioLauncherCard extends StatelessWidget {
                 child: _ModePill(
                   icon: Icons.movie_filter_outlined,
                   label: 'Video',
-                  accent: Brand.accentStrong,
                   onTap: () => onOpenMode(StudioMode.video),
                 ),
               ),
@@ -541,31 +534,30 @@ class _ModePill extends StatelessWidget {
   const _ModePill({
     required this.icon,
     required this.label,
-    required this.accent,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final Color accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(Radii.md),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: accent),
+            Icon(icon, size: 17, color: scheme.onSurfaceVariant),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -587,11 +579,7 @@ class _ModePill extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    this.actionLabel,
-    this.onAction,
-  });
+  const _SectionHeader({required this.title, this.actionLabel, this.onAction});
 
   final String title;
   final String? actionLabel;
@@ -608,7 +596,7 @@ class _SectionHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: Theme.of(
               context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
         if (actionLabel != null && onAction != null)
@@ -647,19 +635,19 @@ class _FilterPillBar extends StatelessWidget {
           if (i > 0) const SizedBox(width: 8),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(Radii.sm),
               onTap: () => onSelected(options[i].$1),
               child: AnimatedContainer(
                 duration: Motion.fast,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: selected == options[i].$1
-                      ? scheme.primaryContainer
-                      : scheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(999),
+                      ? scheme.surfaceContainerHighest
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(Radii.sm),
                   border: Border.all(
                     color: selected == options[i].$1
-                        ? scheme.primary.withValues(alpha: 0.35)
+                        ? scheme.outline
                         : scheme.outlineVariant,
                   ),
                 ),
@@ -670,9 +658,9 @@ class _FilterPillBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: selected == options[i].$1
-                        ? scheme.onPrimaryContainer
+                        ? scheme.onSurface
                         : scheme.onSurfaceVariant,
                   ),
                 ),
@@ -794,11 +782,13 @@ class _RecentScriptTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${entry.script.scenes.length} scenes',
+              entry.script.scenes.length == 1
+                  ? '1 scene'
+                  : '${entry.script.scenes.length} scenes',
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
               ),
             ),
             const Spacer(),
@@ -806,12 +796,17 @@ class _RecentScriptTile extends StatelessWidget {
               entry.script.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               entry.videos.isNotEmpty
-                  ? '${entry.videos.length} clip(s)'
+                  ? (entry.videos.length == 1
+                        ? '1 clip'
+                        : '${entry.videos.length} clips')
                   : 'Open in studio',
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
@@ -868,7 +863,7 @@ class _ShowcaseCard extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: accent,
+                    color: scheme.outline,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -905,10 +900,7 @@ class _ShowcaseCard extends StatelessWidget {
               item.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(

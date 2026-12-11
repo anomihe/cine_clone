@@ -298,7 +298,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
                           Text(
                             'Buy ${plan.name}',
                             style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -315,21 +315,14 @@ class _PaymentSheetState extends State<PaymentSheet> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        gradient: scheme.brandGradient,
+                        color: scheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(Radii.sm),
-                        boxShadow: [
-                          BoxShadow(
-                            color: scheme.primary.withValues(alpha: 0.3),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Text(
                         '${plan.price} SOL',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
                       ),

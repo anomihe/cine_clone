@@ -774,11 +774,9 @@ class _UnconnectedHero extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF1F2A55), Color(0xFF0B1020)],
-            ),
+            // Always-dark card, like a physical card, in both themes.
+            color: const Color(0xFF221F25),
+            border: Border.all(color: Brand.line),
             borderRadius: BorderRadius.circular(Radii.xl),
           ),
           child: Column(
@@ -803,7 +801,7 @@ class _UnconnectedHero extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: Brand.display,
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
               ),
@@ -879,17 +877,15 @@ class _BalanceHeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1F2A55), Color(0xFF0B1020)],
-        ),
+        // Always-dark card, like a physical card, in both themes.
+        color: const Color(0xFF221F25),
+        border: Border.all(color: Brand.line),
         borderRadius: BorderRadius.circular(Radii.xl),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0B1020).withValues(alpha: 0.35),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -904,7 +900,7 @@ class _BalanceHeroCard extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
                 ),
               ),

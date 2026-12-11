@@ -453,7 +453,7 @@ class _ThemeTile extends StatelessWidget {
   }
 }
 
-/// Gradient card with the person's initials, name and email.
+/// Card with the person's initials, name and email.
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({required this.user});
   final User user;
@@ -464,15 +464,9 @@ class _ProfileHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: scheme.heroGradient,
+        color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.primary.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         children: [
@@ -481,16 +475,16 @@ class _ProfileHeader extends StatelessWidget {
             height: 56,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: scheme.surfaceContainerHighest,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+              border: Border.all(color: scheme.outline),
             ),
             child: Text(
               user.initials,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: Brand.display,
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
                 fontSize: 20,
               ),
             ),
@@ -507,10 +501,10 @@ class _ProfileHeader extends StatelessWidget {
                         user.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: Brand.display,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
                           fontSize: 19,
                         ),
                       ),
@@ -522,18 +516,16 @@ class _ProfileHeader extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.4),
-                          ),
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: scheme.outline),
                         ),
-                        child: const Text(
+                        child: Text(
                           'ADMIN',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: scheme.onSurface,
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.8,
                           ),
                         ),
@@ -545,13 +537,13 @@ class _ProfileHeader extends StatelessWidget {
                   user.email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Member since ${formatDate(user.createdAt)}',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
+                    color: scheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),

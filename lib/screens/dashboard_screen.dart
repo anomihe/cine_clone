@@ -145,7 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               '${_greeting()}, $name',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,
               ),
             ),
@@ -215,7 +215,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 '$remaining LEFT',
                                 style: const TextStyle(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: Brand.accent,
                                   letterSpacing: 0.5,
                                 ),
@@ -228,7 +228,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           '$used / $limit',
                           style: const TextStyle(
                             fontSize: 22,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -299,7 +299,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: -0.4,
                             ),
                           ),
@@ -593,7 +593,7 @@ class _HeroCreateCard extends StatelessWidget {
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 1.0,
                         ),
                       ),
@@ -606,7 +606,7 @@ class _HeroCreateCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: Brand.display,
                     fontSize: 28,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                     height: 1.1,
                     letterSpacing: -0.8,
@@ -637,7 +637,7 @@ class _HeroCreateCard extends StatelessWidget {
                     shape: const StadiumBorder(),
                     textStyle: const TextStyle(
                       fontFamily: Brand.display,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
                   ),
