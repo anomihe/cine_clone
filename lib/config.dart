@@ -27,6 +27,10 @@ class AppConfig {
     defaultValue: 'https://api.mainnet-beta.solana.com',
   );
 
+  /// Paid plans, payments and the Solana wallet. Off while everyone is on
+  /// the free plan; build with --dart-define=BILLING_ENABLED=true to restore.
+  static const billingEnabled = bool.fromEnvironment('BILLING_ENABLED');
+
   static const apiPrefix = '/api/v1';
   static const requestTimeout = Duration(seconds: 60);
   static const videoPollInterval = Duration(seconds: 3);

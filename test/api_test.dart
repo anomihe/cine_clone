@@ -408,4 +408,33 @@ void main() {
       });
     },
   );
+
+  test('free plan usage maps allowances and unlimited accounts', () async {
+    final api = apiWith({
+      'GET /api/v1/usage': (_) => {
+        'plan': 'FREE',
+        'billingEnabled': false,
+        'limitsApply': true,
+        'maxVideoSeconds': 30,
+        'chat': {'used': 5, 'limit': 20, 'remaining': 15},
+        'images': {'used': 2, 'limit': 2, 'remaining': 0},
+        'videos': {'used': 0, 'limit': 1, 'remaining': 1},
+        'resetsAt': '2026-12-12T00:00:00Z',
+      },
+    });
+    final u = await api.usage();
+    expect(u.limitsApply, isTrue);
+    expect(u.maxVideoSeconds, 30);
+    expect(u.chat.remaining, 15);
+    expect(u.images.exhausted, isTrue);
+    expect(u.videos.exhausted, isFalse);
+    expect(u.resetsAt, isNotNull);
+
+    final admin = FreeTierUsage.fromJson({
+      'limitsApply': false,
+      'chat': {'used': 40, 'limit': null, 'remaining': null},
+    });
+    expect(admin.chat.limited, isFalse);
+    expect(admin.chat.exhausted, isFalse);
+  });
 }

@@ -339,6 +339,10 @@ class AppApi {
     return res is Map<String, dynamic> ? Subscription.fromJson(res) : null;
   }
 
+  /// Today's free plan allowance and usage.
+  Future<FreeTierUsage> usage() async =>
+      FreeTierUsage.fromJson(await client.get('/usage'));
+
   Future<Preferences> preferences() async =>
       Preferences.fromJson(await client.get('/user/preferences'));
 

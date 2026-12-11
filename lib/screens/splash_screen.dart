@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../brand.dart';
 import '../theme.dart';
 
-/// Quiet launch: the mark settles in, the name fades up beneath it.
+/// Brand-pink launch: the mark settles in, the name fades up beneath it.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.onComplete});
   final VoidCallback? onComplete;
@@ -64,7 +64,7 @@ class _SplashScreenState extends State<SplashScreen>
                 height: 72,
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: Brand.accent,
+                  color: const Color(0xFF1A1426),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Image.asset(
@@ -93,7 +93,7 @@ class _SplashScreenState extends State<SplashScreen>
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.6,
                       height: 1,
-                      color: Color(0xFFF8F1E9),
+                      color: Colors.white,
                     ),
                   ),
                   SizedBox(height: 10),
@@ -102,7 +102,7 @@ class _SplashScreenState extends State<SplashScreen>
                     style: TextStyle(
                       fontFamily: Brand.body,
                       fontSize: 14,
-                      color: Color(0xFFB0A5A2),
+                      color: Color(0xE6FFFFFF),
                     ),
                   ),
                 ],

@@ -1,28 +1,28 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-/// Brand colours, aligned with the cineqo.org website: warm charcoal
-/// surfaces, warm off-white text and a single coral accent used sparingly.
+/// Brand colours. Keep in step with tool/brand/generate_brand_assets.ps1.
+/// The signature pink leads; tangerine and sun appear only in the logo.
+/// Surfaces stay neutral charcoal so the pink carries the brand.
 class Brand {
-  /// The accent. Used for primary actions, focus and selection only.
-  static const pink = Color(0xFFFF795D);
-  static const orange = Color(0xFFFF9B85);
-  static const sun = Color(0xFFD9B46A);
+  /// Hot pink to tangerine is the signature (logo tile and launch screen).
+  static const pink = Color(0xFFFF2E7E);
+  static const orange = Color(0xFFFF8A1F);
+  static const sun = Color(0xFFFFD23F);
 
   /// Accent for text and fills on light backgrounds.
-  static const deep = Color(0xFFB4462B);
+  static const deep = Color(0xFFC0104F);
 
   /// Accent that reads on dark backgrounds.
-  static const accent = Color(0xFFFF795D);
+  static const accent = Color(0xFFFF5C8F);
 
   /// Solid fill behind white button labels (AA contrast with white).
-  static const accentStrong = Color(0xFFC24E31);
-  static const soft = Color(0xFFFF9B85);
-  static const pop = Color(0xFFD9B46A);
-  static const cool = Color(0xFF8FA3B8);
+  static const accentStrong = Color(0xFFE8175D);
+  static const soft = Color(0xFFFFA26B);
+  static const pop = Color(0xFFFFB020);
+  static const cool = Color(0xFF3D7BFF);
 
-  /// Warm charcoal surfaces for dark mode (website: --background, --surface,
-  /// --raised, --border).
+  /// Neutral charcoal surfaces for dark mode.
   static const ink = Color(0xFF141217);
   static const surface = Color(0xFF1D1A20);
   static const surface2 = Color(0xFF262228);
@@ -30,7 +30,7 @@ class Brand {
   static const line = Color(0xFF373137);
 
   /// The splash and native launch screens use this regardless of theme.
-  static const launch = Color(0xFF141217);
+  static const launch = Color(0xFFE8175D);
 
   static const success = Color(0xFF6CC497);
   static const danger = Color(0xFFEF6F5E);
@@ -76,10 +76,10 @@ ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = dark
       ? const ColorScheme.dark(
-          primary: Brand.accent,
-          onPrimary: Color(0xFF251317),
-          primaryContainer: Color(0xFF3A2622),
-          onPrimaryContainer: Color(0xFFFFC7B9),
+          primary: Brand.accentStrong,
+          onPrimary: Colors.white,
+          primaryContainer: Color(0xFF3A1430),
+          onPrimaryContainer: Color(0xFFFFB8CF),
           secondary: Color(0xFFC3B8B5),
           onSecondary: Color(0xFF1D1A20),
           tertiary: Brand.sun,
@@ -95,27 +95,27 @@ ThemeData buildTheme(Brightness brightness) {
           outline: Color(0xFF4A4349),
           outlineVariant: Brand.line,
           error: Brand.danger,
-          onError: Color(0xFF251317),
+          onError: Colors.white,
         )
       : const ColorScheme.light(
           primary: Brand.accentStrong,
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFFF8E5DE),
-          onPrimaryContainer: Color(0xFF6B2616),
+          primaryContainer: Color(0xFFFFE1EA),
+          onPrimaryContainer: Color(0xFF8A0A36),
           secondary: Color(0xFF6B6268),
           onSecondary: Colors.white,
           tertiary: Color(0xFF8A6A2E),
           onTertiary: Colors.white,
-          surface: Color(0xFFF7F4F1),
-          onSurface: Color(0xFF1D1A20),
-          onSurfaceVariant: Color(0xFF6B6268),
+          surface: Color(0xFFF6F5F7),
+          onSurface: Color(0xFF1A1726),
+          onSurfaceVariant: Color(0xFF66636E),
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Color(0xFFFBF9F7),
+          surfaceContainerLow: Color(0xFFFAFAFB),
           surfaceContainer: Colors.white,
-          surfaceContainerHigh: Color(0xFFF0EBE7),
-          surfaceContainerHighest: Color(0xFFE8E2DD),
-          outline: Color(0xFFD3CBC5),
-          outlineVariant: Color(0xFFE6E0DB),
+          surfaceContainerHigh: Color(0xFFEFEEF2),
+          surfaceContainerHighest: Color(0xFFE6E5EB),
+          outline: Color(0xFFD2D0D9),
+          outlineVariant: Color(0xFFE4E3E9),
           error: Color(0xFFB3261E),
           onError: Colors.white,
         );

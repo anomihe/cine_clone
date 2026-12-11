@@ -26,6 +26,9 @@ class AuthController extends ChangeNotifier {
   AuthStatus status = AuthStatus.loading;
   User? user;
 
+  /// Today's free plan allowance. Null until first loaded.
+  FreeTierUsage? usage;
+
   /// Shown once on the sign-in screen after the session ends on its own.
   String? notice;
 
@@ -60,6 +63,7 @@ class AuthController extends ChangeNotifier {
       await _storage.write(key: _userKey, value: jsonEncode(fresh.toJson()));
       notifyListeners();
     }();
+    refreshUsage();
     _pendingRefreshUser = future;
     return future.whenComplete(() => _pendingRefreshUser = null);
   }
@@ -102,6 +106,18 @@ class AuthController extends ChangeNotifier {
     await _storage.write(key: _tokenKey, value: res.token);
     await _storage.write(key: _userKey, value: jsonEncode(res.user.toJson()));
     notifyListeners();
+    refreshUsage();
+  }
+
+  /// Reloads today's allowance. Failures keep the last known value: the
+  /// server still enforces the limits.
+  Future<void> refreshUsage() async {
+    try {
+      usage = await api.usage();
+      notifyListeners();
+    } catch (_) {
+      // Offline or older backend.
+    }
   }
 
   Future<void> logout() => _clear();
@@ -124,6 +140,7 @@ class AuthController extends ChangeNotifier {
   Future<void> _clear() async {
     api.client.token = null;
     user = null;
+    usage = null;
     status = AuthStatus.signedOut;
     notifyListeners();
     try {

@@ -9,6 +9,7 @@ import '../api/app_api.dart';
 import '../config.dart';
 import '../state/auth_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/usage.dart';
 import '../state/theme_controller.dart';
 import 'delete_account_screen.dart';
 import 'payments_screen.dart';
@@ -46,6 +47,7 @@ class AccountScreenState extends State<AccountScreen> {
       final results = await Future.wait([
         api.mySubscription(),
         auth.refreshUser(),
+        auth.refreshUsage(),
       ]);
       if (!mounted) return;
       setState(() => _sub = results[0] as Subscription?);
@@ -97,6 +99,7 @@ class AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthController>().user;
+    final usage = context.watch<AuthController>().usage;
     final scheme = Theme.of(context).colorScheme;
     final sub = _sub;
     final used = sub?.used ?? user?.quotaUsed ?? 0;
@@ -121,94 +124,97 @@ class AccountScreenState extends State<AccountScreen> {
               ),
               const SizedBox(height: 16),
             ],
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'YOUR PLAN',
-                          style: TextStyle(
-                            fontSize: 12,
-                            letterSpacing: 1.1,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
+            if (!AppConfig.billingEnabled)
+              FreePlanCard(usage: usage)
+            else
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'YOUR PLAN',
+                            style: TextStyle(
+                              fontSize: 12,
+                              letterSpacing: 1.1,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                        const Spacer(),
-                        if (sub?.status != null)
-                          StatusPill(
-                            label: _statusLabel(sub!.status!),
-                            color: sub.status == 'ACTIVE'
-                                ? scheme.success
-                                : scheme.onSurfaceVariant,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(
-                          sub?.plan?.name ?? 'Free',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        if (sub?.plan != null) ...[
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.currency_bitcoin,
-                            size: 18,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                          const Spacer(),
+                          if (sub?.status != null)
+                            StatusPill(
+                              label: _statusLabel(sub!.status!),
+                              color: sub.status == 'ACTIVE'
+                                  ? scheme.success
+                                  : scheme.onSurfaceVariant,
+                            ),
                         ],
-                      ],
-                    ),
-                    if (sub?.periodEnd != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          'Renews or ends ${formatDate(sub!.periodEnd!)}',
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 13,
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Text(
+                            sub?.plan?.name ?? 'Free',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          if (sub?.plan != null) ...[
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.currency_bitcoin,
+                              size: 18,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (sub?.periodEnd != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Renews or ends ${formatDate(sub!.periodEnd!)}',
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
-                      ),
-                    const SizedBox(height: 20),
-                    Text(
-                      '${limit > 0 && used > limit ? limit : used} / ${limit > 0 ? limit : '∞'} videos used',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SlimProgress(
-                      value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
-                      height: 6,
-                    ),
-                    if (limit > 0 && used >= limit) ...[
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 20),
                       Text(
-                        'You have used all your videos. New videos won\'t start until you get more.',
-                        style: TextStyle(color: scheme.warning, fontSize: 13),
+                        '${limit > 0 && used > limit ? limit : used} / ${limit > 0 ? limit : '∞'} videos used',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SlimProgress(
+                        value: limit == 0 ? 0 : (used / limit).clamp(0, 1),
+                        height: 6,
+                      ),
+                      if (limit > 0 && used >= limit) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          'You have used all your videos. New videos won\'t start until you get more.',
+                          style: TextStyle(color: scheme.warning, fontSize: 13),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: LoadingButton(
+                          label: 'View plans',
+                          icon: Icons.workspace_premium_outlined,
+                          onPressed: _openPlans,
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: LoadingButton(
-                        label: 'View plans',
-                        icon: Icons.workspace_premium_outlined,
-                        onPressed: _openPlans,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 28),
             const SectionLabel('Settings'),
             Card(
@@ -224,20 +230,24 @@ class AccountScreenState extends State<AccountScreen> {
                     ),
                     const Divider(indent: 68),
                   ],
-                  _SettingsTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: 'Solana Self-Custody Wallet',
-                    subtitle:
-                        'Manage 12-word phrase, SOL balance and transfers',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        settings: const RouteSettings(name: 'DexWalletScreen'),
-                        builder: (_) =>
-                            DexWalletScreen(onOpenPlans: _openPlans),
+                  if (AppConfig.billingEnabled) ...[
+                    _SettingsTile(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Solana Self-Custody Wallet',
+                      subtitle:
+                          'Manage 12-word phrase, SOL balance and transfers',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: 'DexWalletScreen',
+                          ),
+                          builder: (_) =>
+                              DexWalletScreen(onOpenPlans: _openPlans),
+                        ),
                       ),
                     ),
-                  ),
-                  const Divider(indent: 68),
+                    const Divider(indent: 68),
+                  ],
                   _SettingsTile(
                     icon: Icons.tune_rounded,
                     title: 'Creative preferences',
@@ -251,28 +261,30 @@ class AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ),
-                  const Divider(indent: 68),
-                  _SettingsTile(
-                    icon: Icons.workspace_premium_outlined,
-                    title: 'Plans',
-                    subtitle: 'Buy or renew a plan',
-                    onTap: _openPlans,
-                  ),
-                  const Divider(indent: 68),
-                  const WalletTile(),
-                  const Divider(indent: 68),
-                  _SettingsTile(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Payment history',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: 'PaymentHistoryScreen',
+                  if (AppConfig.billingEnabled) ...[
+                    const Divider(indent: 68),
+                    _SettingsTile(
+                      icon: Icons.workspace_premium_outlined,
+                      title: 'Plans',
+                      subtitle: 'Buy or renew a plan',
+                      onTap: _openPlans,
+                    ),
+                    const Divider(indent: 68),
+                    const WalletTile(),
+                    const Divider(indent: 68),
+                    _SettingsTile(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Payment history',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: 'PaymentHistoryScreen',
+                          ),
+                          builder: (_) => const PaymentHistoryScreen(),
                         ),
-                        builder: (_) => const PaymentHistoryScreen(),
                       ),
                     ),
-                  ),
+                  ],
                   if (user?.isAdmin == true) ...[
                     const Divider(indent: 68),
                     _SettingsTile(

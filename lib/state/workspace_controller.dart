@@ -124,7 +124,8 @@ class WorkspaceController extends ChangeNotifier {
   void setMode(StudioMode m) {
     mode = m;
     step = switch (m) {
-      StudioMode.script => draft != null ? WorkspaceStep.script : WorkspaceStep.idea,
+      StudioMode.script =>
+        draft != null ? WorkspaceStep.script : WorkspaceStep.idea,
       StudioMode.image => WorkspaceStep.idea,
       StudioMode.video => WorkspaceStep.video,
     };
@@ -245,8 +246,26 @@ class WorkspaceController extends ChangeNotifier {
 
   /* ---------------- Script ---------------- */
 
+  /// Longest video the free plan allows; null when unlimited.
+  int? maxVideoSeconds;
+
+  /// Applies the free plan video cap to the script length and video duration.
+  void setMaxVideoSeconds(int? seconds) {
+    if (seconds == maxVideoSeconds) return;
+    maxVideoSeconds = seconds;
+    if (seconds != null) {
+      if (scriptTargetDurationSec > seconds) scriptTargetDurationSec = seconds;
+      if ((duration ?? 0) > seconds) duration = seconds;
+    }
+    _notify();
+  }
+
+  /// Whether a length fits the free plan cap.
+  bool fitsPlan(int seconds) =>
+      maxVideoSeconds == null || seconds <= maxVideoSeconds!;
+
   void setScriptTargetDuration(int seconds) {
-    scriptTargetDurationSec = seconds.clamp(15, 300);
+    scriptTargetDurationSec = seconds.clamp(15, maxVideoSeconds ?? 300);
     duration = scriptTargetDurationSec;
     _notify();
   }
@@ -470,11 +489,7 @@ class WorkspaceController extends ChangeNotifier {
       final saved = await api.updateImage(img.id, isIngredient: nextVal);
       final i2 = images.indexWhere((i) => i.id == img.id);
       if (i2 != -1) {
-        images = [
-          ...images.sublist(0, i2),
-          saved,
-          ...images.sublist(i2 + 1),
-        ];
+        images = [...images.sublist(0, i2), saved, ...images.sublist(i2 + 1)];
         _notify();
       }
     } catch (e) {

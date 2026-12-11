@@ -935,3 +935,63 @@ class Payment {
     );
   }
 }
+
+/// One allowance on the free plan. [limit] and [remaining] are null when the
+/// account is not limited (admins, or paid plans switched on).
+class Allowance {
+  const Allowance({this.used = 0, this.limit, this.remaining});
+
+  final int used;
+  final int? limit;
+  final int? remaining;
+
+  bool get limited => limit != null;
+  bool get exhausted => limited && (remaining ?? 0) <= 0;
+
+  factory Allowance.fromJson(dynamic json) {
+    final j = _map(json);
+    return Allowance(
+      used: _int(j['used']),
+      limit: j['limit'] == null ? null : _int(j['limit']),
+      remaining: j['remaining'] == null ? null : _int(j['remaining']),
+    );
+  }
+}
+
+/// Today's free plan allowance and usage (GET /usage).
+class FreeTierUsage {
+  const FreeTierUsage({
+    this.limitsApply = true,
+    this.billingEnabled = false,
+    this.maxVideoSeconds,
+    this.chat = const Allowance(),
+    this.images = const Allowance(),
+    this.videos = const Allowance(),
+    this.resetsAt,
+  });
+
+  final bool limitsApply;
+  final bool billingEnabled;
+  final int? maxVideoSeconds;
+  final Allowance chat;
+  final Allowance images;
+  final Allowance videos;
+  final DateTime? resetsAt;
+
+  factory FreeTierUsage.fromJson(dynamic json) {
+    final j = _map(json);
+    return FreeTierUsage(
+      limitsApply: j['limitsApply'] != false,
+      billingEnabled: j['billingEnabled'] == true,
+      maxVideoSeconds: j['maxVideoSeconds'] == null
+          ? null
+          : _int(j['maxVideoSeconds']),
+      chat: Allowance.fromJson(j['chat']),
+      images: Allowance.fromJson(j['images']),
+      videos: Allowance.fromJson(j['videos']),
+      resetsAt: j['resetsAt'] == null
+          ? null
+          : DateTime.tryParse(_str(j['resetsAt']))?.toLocal(),
+    );
+  }
+}

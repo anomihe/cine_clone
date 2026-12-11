@@ -6,10 +6,12 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../api/app_api.dart';
 import '../api/models.dart';
+import '../config.dart';
 import '../state/auth_controller.dart';
 import '../state/workspace_controller.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/usage.dart';
 
 /// Tab 0: Clean editorial Studio Dashboard & Flow Showcase.
 class ExploreScreen extends StatefulWidget {
@@ -246,7 +248,12 @@ class ExploreScreenState extends State<ExploreScreen> {
       appBar: AppBar(
         title: const Wordmark(height: 24),
         actions: [
-          _CreditsPill(creditsLeft: creditsLeft, onTap: widget.onOpenPlans),
+          AppConfig.billingEnabled
+              ? _CreditsPill(
+                  creditsLeft: creditsLeft,
+                  onTap: widget.onOpenPlans,
+                )
+              : const UsagePill(label: 'Free plan'),
           const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(right: 14),

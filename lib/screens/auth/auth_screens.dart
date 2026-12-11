@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/api_client.dart';
 import '../../api/models.dart';
@@ -583,10 +584,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onPressed: _submit,
                   ),
                 ),
+                const SizedBox(height: 14),
+                const _LegalNotice(),
               ],
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Consent line under sign-up, linking to the Terms and Privacy Policy.
+class _LegalNotice extends StatelessWidget {
+  const _LegalNotice();
+
+  Future<void> _open(BuildContext context, String path) async {
+    final ok = await launchUrl(
+      Uri.parse('${AppConfig.websiteUrl}$path'),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && context.mounted) {
+      showMessage(context, 'Could not open ${AppConfig.websiteUrl}$path.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(color: scheme.onSurfaceVariant, fontSize: 13);
+    Widget link(String label, String path) => InkWell(
+      borderRadius: BorderRadius.circular(4),
+      onTap: () => _open(context, path),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: scheme.primary,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      runSpacing: 4,
+      children: [
+        Text('By creating an account, you agree to the ', style: muted),
+        link('Terms of Service', '/terms'),
+        Text(' and ', style: muted),
+        link('Privacy Policy', '/privacy'),
+        Text('.', style: muted),
       ],
     );
   }

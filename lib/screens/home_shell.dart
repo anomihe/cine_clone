@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../api/app_api.dart';
 import '../api/models.dart';
+import '../state/auth_controller.dart';
 import '../state/workspace_controller.dart';
 import '../utils/app_logger.dart';
 import 'account_screen.dart';
@@ -16,7 +17,7 @@ import 'workspace/workspace_screen.dart';
 /// 1. Script  (Unified Project Studio — AI Director Chat & Storyboard)
 /// 2. Image   (Unified Project Studio — Imagen Ingredients & Keyframes)
 /// 3. Video   (Unified Project Studio — Veo Cinema & Scenebuilder)
-/// 4. Profile (Credits, Plans, Solana Wallet, Library & AI Preferences)
+/// 4. Profile (Plan & daily allowance, Library, AI Preferences, Legal)
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -47,11 +48,39 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     AppLogger.screenEnter(_tabNames[0]);
+    _workspace.addListener(_watchUsage);
+    _auth = context.read<AuthController>()..addListener(_applyPlanLimits);
+    _applyPlanLimits();
+  }
+
+  late final AuthController _auth;
+  bool _wasBusy = false;
+
+  /// Keeps the studio's length pickers inside the free plan video cap.
+  void _applyPlanLimits() {
+    final usage = _auth.usage;
+    _workspace.setMaxVideoSeconds(
+      usage != null && usage.limitsApply ? usage.maxVideoSeconds : null,
+    );
+  }
+
+  /// Reloads the free plan allowance whenever an AI request finishes, so the
+  /// "left today" pills stay accurate.
+  void _watchUsage() {
+    final ws = _workspace;
+    final busy =
+        ws.chatPending || ws.generating || ws.generatingImage || ws.submitting;
+    if (_wasBusy && !busy && mounted) {
+      context.read<AuthController>().refreshUsage();
+    }
+    _wasBusy = busy;
   }
 
   @override
   void dispose() {
     AppLogger.screenLeave(_tabNames[_tab]);
+    _workspace.removeListener(_watchUsage);
+    _auth.removeListener(_applyPlanLimits);
     _workspace.dispose();
     super.dispose();
   }

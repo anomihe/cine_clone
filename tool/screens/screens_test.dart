@@ -125,6 +125,17 @@ Object? _route(http.Request req) {
       return {'showcase': _showcase};
     case 'GET /plans':
       return _plans;
+    case 'GET /usage':
+      return {
+        'plan': 'FREE',
+        'billingEnabled': false,
+        'limitsApply': true,
+        'maxVideoSeconds': 30,
+        'chat': {'used': 6, 'limit': 20, 'remaining': 14},
+        'images': {'used': 1, 'limit': 2, 'remaining': 1},
+        'videos': {'used': 0, 'limit': 1, 'remaining': 1},
+        'resetsAt': _ago(const Duration(hours: -9)),
+      };
     case 'GET /plans/my-subscription':
       return {'videoQuotaUsed': 7, 'videoQuotaLimit': 25, 'videoQuotaRemaining': 18, 'activePlan': (_plans['plans'] as List).first, 'subscriptionStatus': 'ACTIVE', 'currentPeriodEnd': _ago(const Duration(days: -21))};
     case 'GET /chat/sessions':

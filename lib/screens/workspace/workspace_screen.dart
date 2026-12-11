@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/models.dart';
+import '../../config.dart';
 import '../../state/auth_controller.dart';
 import '../../state/workspace_controller.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/usage.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/video_view.dart';
 import 'past_chats_screen.dart';
@@ -264,6 +266,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     final used = ws.options?.used ?? user?.quotaUsed ?? 0;
     final limit = ws.options?.limit ?? user?.quotaLimit ?? 5;
     final creditsLeft = (limit - used).clamp(0, 99999);
+    final usage = context.watch<AuthController>().usage;
+    final freeLeft = AppConfig.billingEnabled || usage == null
+        ? null
+        : switch (ws.mode) {
+            StudioMode.script => allowanceLeft(
+              usage.chat,
+              'message',
+              'messages',
+            ),
+            StudioMode.image => allowanceLeft(usage.images, 'image', 'images'),
+            StudioMode.video => allowanceLeft(usage.videos, 'video', 'videos'),
+          };
 
     return Scaffold(
       appBar: AppBar(
@@ -317,7 +331,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 child: const Icon(Icons.extension_outlined, size: 20),
               ),
             ),
-          if (widget.onOpenPlans != null)
+          if (freeLeft != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: UsagePill(label: freeLeft),
+            )
+          else if (AppConfig.billingEnabled && widget.onOpenPlans != null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: InkWell(
@@ -1339,7 +1358,10 @@ class _VideoStudioCanvas extends StatelessWidget {
         if (ws.submitError != null) ...[
           Notice(
             message: ws.submitError!.message,
-            action: ws.submitError!.isLimitReached && onOpenPlans != null
+            action:
+                ws.submitError!.isLimitReached &&
+                    AppConfig.billingEnabled &&
+                    onOpenPlans != null
                 ? FilledButton.tonal(
                     onPressed: onOpenPlans,
                     child: const Text('Upgrade Credits'),
@@ -1645,18 +1667,16 @@ class _FlowOmniboxComposer extends StatelessWidget {
                 StudioMode.script => [
                   PopupMenuButton<int>(
                     onSelected: ws.setScriptTargetDuration,
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 15, child: Text('15s Short / Reel')),
-                      PopupMenuItem(value: 30, child: Text('30s Marketing Ad')),
-                      PopupMenuItem(value: 60, child: Text('1 Min Story')),
-                      PopupMenuItem(
-                        value: 120,
-                        child: Text('2 Min Short Film'),
-                      ),
-                      PopupMenuItem(
-                        value: 300,
-                        child: Text('5 Min Full Story'),
-                      ),
+                    itemBuilder: (_) => [
+                      for (final (sec, label) in const [
+                        (15, '15s Short / Reel'),
+                        (30, '30s Marketing Ad'),
+                        (60, '1 Min Story'),
+                        (120, '2 Min Short Film'),
+                        (300, '5 Min Full Story'),
+                      ])
+                        if (ws.fitsPlan(sec))
+                          PopupMenuItem(value: sec, child: Text(label)),
                     ],
                     child: Chip(
                       avatar: const Icon(Icons.timer_outlined, size: 15),
@@ -1744,17 +1764,24 @@ class _FlowOmniboxComposer extends StatelessWidget {
                       for (final d
                           in (ws.options?.durations ??
                               const [6, 15, 30, 60, 120, 300]))
-                        PopupMenuItem(
-                          value: d,
-                          child: Text(
-                            '${WorkspaceController.formatDurationLabel(d)} (${WorkspaceController.creditCostForDuration(d)} credits)',
+                        if (ws.fitsPlan(d))
+                          PopupMenuItem(
+                            value: d,
+                            child: Text(
+                              AppConfig.billingEnabled
+                                  ? '${WorkspaceController.formatDurationLabel(d)} (${WorkspaceController.creditCostForDuration(d)} credits)'
+                                  : WorkspaceController.formatDurationLabel(d),
+                            ),
                           ),
-                        ),
                     ],
                     child: Chip(
                       avatar: const Icon(Icons.timer_outlined, size: 15),
                       label: Text(
-                        '${WorkspaceController.formatDurationLabel(ws.duration ?? 15)} · ${WorkspaceController.creditCostForDuration(ws.duration ?? 15)} credits',
+                        AppConfig.billingEnabled
+                            ? '${WorkspaceController.formatDurationLabel(ws.duration ?? 15)} · ${WorkspaceController.creditCostForDuration(ws.duration ?? 15)} credits'
+                            : WorkspaceController.formatDurationLabel(
+                                ws.duration ?? 15,
+                              ),
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
