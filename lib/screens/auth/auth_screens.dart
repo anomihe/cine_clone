@@ -30,9 +30,9 @@ class _AuthFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    // The body shrinks above the keyboard, so the scroll view can bring the
+    // focused field into view (fields further down stay reachable too).
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -53,10 +53,7 @@ class _AuthFrame extends StatelessWidget {
                   20,
                   12,
                   20,
-                  32 +
-                      (bottomInset > 0
-                          ? bottomInset
-                          : MediaQuery.paddingOf(context).bottom),
+                  32 + MediaQuery.paddingOf(context).bottom,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),

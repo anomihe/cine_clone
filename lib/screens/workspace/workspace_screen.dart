@@ -1422,20 +1422,7 @@ class _VideoStudioCanvas extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 if (activeJob.inFlight) ...[
-                  LinearProgressIndicator(
-                    value: activeJob.progress,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    activeJob.progressLabel ??
-                        'Rendering shot with cinema lighting & motion…',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+                  _RenderProgress(job: activeJob),
                 ] else if (activeJob.status == VideoStatus.completed) ...[
                   VideoPlayerCard(job: activeJob),
                   const SizedBox(height: 12),
@@ -2051,6 +2038,63 @@ class _FramePickerTileState extends State<_FramePickerTile> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Progress for a render in flight. Says plainly whether it is waiting to
+/// start or rendering, how long it has taken, and when it is slower than
+/// usual, instead of a bar sitting at 0%.
+class _RenderProgress extends StatelessWidget {
+  const _RenderProgress({required this.job});
+
+  final VideoJob job;
+
+  static String _elapsed(Duration d) {
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min';
+    return '${d.inHours} h ${d.inMinutes % 60} min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final waited = DateTime.now().difference(job.createdAt);
+    final queued = job.status == VideoStatus.queued;
+    final hasProgress = (job.progress ?? 0) > 0;
+
+    final headline = queued
+        ? 'Waiting to start · ${_elapsed(waited)}'
+        : '${job.progressLabel ?? 'Rendering'} · ${_elapsed(waited)}';
+    final slow = queued ? waited.inMinutes >= 3 : waited.inMinutes >= 10;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LinearProgressIndicator(
+          // Moving bar until real scene progress arrives.
+          value: hasProgress ? job.progress : null,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          headline,
+          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+        ),
+        if (slow) ...[
+          const SizedBox(height: 10),
+          Notice(
+            tone: Tone.warning,
+            message: queued
+                ? 'This is taking longer than usual to start. If it has not '
+                      'started within 15 minutes it will be stopped and your '
+                      'allowance returned, so you can try again.'
+                : 'Longer videos take a while to render. You can leave this '
+                      'screen; it keeps rendering and appears in your Library.',
+          ),
+        ],
+      ],
     );
   }
 }
