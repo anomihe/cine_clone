@@ -35,7 +35,6 @@ class FreePlanCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final usage = this.usage;
-    final maxSec = usage?.maxVideoSeconds;
     final limited = usage?.limitsApply ?? true;
 
     final body = Column(
@@ -76,7 +75,7 @@ class FreePlanCard extends StatelessWidget {
           _AllowanceRow(label: 'Images', allowance: usage.images),
           const SizedBox(height: 14),
           _AllowanceRow(
-            label: maxSec == null ? 'Videos' : 'Videos (up to ${maxSec}s)',
+            label: 'Video seconds',
             allowance: usage.videos,
           ),
         ],

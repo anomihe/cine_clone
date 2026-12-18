@@ -276,7 +276,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               'messages',
             ),
             StudioMode.image => allowanceLeft(usage.images, 'image', 'images'),
-            StudioMode.video => allowanceLeft(usage.videos, 'video', 'videos'),
+            StudioMode.video => allowanceLeft(
+              usage.videos,
+              'second of video',
+              'seconds of video',
+            ),
           };
 
     return Scaffold(
