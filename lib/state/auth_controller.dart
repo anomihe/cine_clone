@@ -34,8 +34,12 @@ class AuthController extends ChangeNotifier {
 
   Future<void> restore() async {
     try {
-      final token = await _storage.read(key: _tokenKey);
-      final cached = await _storage.read(key: _userKey);
+      final token = await _storage
+          .read(key: _tokenKey)
+          .timeout(const Duration(seconds: 5));
+      final cached = await _storage
+          .read(key: _userKey)
+          .timeout(const Duration(seconds: 5));
       if (token == null || _expired(token)) {
         await _clear();
         return;
@@ -45,9 +49,9 @@ class AuthController extends ChangeNotifier {
       status = AuthStatus.signedIn;
       notifyListeners();
       await refreshUser();
-    } on ApiException catch (e) {
-      // Offline: keep the cached user. Unauthorized is handled by _expire.
-      if (!e.isNetwork && !e.isUnauthorized) rethrow;
+    } on ApiException {
+      // Offline or a server error: keep the cached user and carry on.
+      // Unauthorized is handled by _expire.
     } catch (_) {
       await _clear();
     }
